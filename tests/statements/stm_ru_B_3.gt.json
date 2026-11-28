@@ -1,0 +1,80 @@
+{
+ "doc_type": "bank_statement",
+ "account_holder": "Ли Вэй",
+ "account_number": "KZ824588688351390100",
+ "currency": "KZT",
+ "period_start": "2026-06-01",
+ "period_end": "2026-06-11",
+ "opening_balance": 763622.84,
+ "closing_balance": 918135.27,
+ "injected_error_row": null,
+ "transactions": [
+  {
+   "date": "2026-06-03",
+   "description": "Оплата такси",
+   "amount": 228156.85,
+   "balance": 991779.69
+  },
+  {
+   "date": "2026-06-04",
+   "description": "Оплата такси",
+   "amount": -63562.8,
+   "balance": 928216.89
+  },
+  {
+   "date": "2026-06-04",
+   "description": "Снятие наличных в банкомате",
+   "amount": 219893.48,
+   "balance": 1148110.37
+  },
+  {
+   "date": "2026-06-06",
+   "description": "Оплата коммунальных услуг",
+   "amount": -43856.33,
+   "balance": 1104254.04
+  },
+  {
+   "date": "2026-06-06",
+   "description": "Зачисление заработной платы",
+   "amount": -140212.51,
+   "balance": 964041.53
+  },
+  {
+   "date": "2026-06-07",
+   "description": "Снятие наличных в банкомате",
+   "amount": 117545.4,
+   "balance": 1081586.93
+  },
+  {
+   "date": "2026-06-09",
+   "description": "Перевод на депозит",
+   "amount": -142882.9,
+   "balance": 938704.03
+  },
+  {
+   "date": "2026-06-09",
+   "description": "Покупка в интернет-магазине",
+   "amount": -37096.84,
+   "balance": 901607.19
+  },
+  {
+   "date": "2026-06-10",
+   "description": "Покупка в интернет-магазине",
+   "amount": 176308.25,
+   "balance": 1077915.44
+  },
+  {
+   "date": "2026-06-10",
+   "description": "Комиссия банка",
+   "amount": -55533.55,
+   "balance": 1022381.89
+  },
+  {
+   "date": "2026-06-11",
+   "description": "Перевод от клиента ТОО Альфа",
+   "amount": -104246.62,
+   "balance": 918135.27
+  }
+ ],
+ "pages": 1
+}

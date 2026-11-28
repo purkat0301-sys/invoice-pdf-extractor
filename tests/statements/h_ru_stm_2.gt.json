@@ -1,0 +1,79 @@
+{
+ "doc_type": "bank_statement",
+ "account_holder": "ТОО Тестовая Компания",
+ "account_number": "KZ86125KZT5004100100",
+ "currency": "KZT",
+ "period_start": "2026-11-01",
+ "period_end": "2026-11-12",
+ "opening_balance": 526140.39,
+ "closing_balance": 595268.17,
+ "injected_error_row": null,
+ "transactions": [
+  {
+   "date": "2026-11-03",
+   "description": "Поступление от ТОО Гамма",
+   "amount": 96080.18,
+   "balance": 622220.57
+  },
+  {
+   "date": "2026-11-05",
+   "description": "Оплата по счету 15",
+   "amount": -8682.9,
+   "balance": 613537.67
+  },
+  {
+   "date": "2026-11-07",
+   "description": "Поступление от ТОО Гамма",
+   "amount": -82714.2,
+   "balance": 530823.47
+  },
+  {
+   "date": "2026-11-07",
+   "description": "Оплата аренды офиса",
+   "amount": 33645.87,
+   "balance": 564469.34
+  },
+  {
+   "date": "2026-11-09",
+   "description": "Оплата по счету 15",
+   "amount": 45436.14,
+   "balance": 609905.48
+  },
+  {
+   "date": "2026-11-09",
+   "description": "Поступление от ТОО Гамма",
+   "amount": -44231.47,
+   "balance": 565674.01
+  },
+  {
+   "date": "2026-11-09",
+   "description": "Комиссия за обслуживание",
+   "amount": -68928.39,
+   "balance": 496745.62
+  },
+  {
+   "date": "2026-11-10",
+   "description": "Оплата по счету 15",
+   "amount": 117328.97,
+   "balance": 614074.59
+  },
+  {
+   "date": "2026-11-11",
+   "description": "Комиссия за обслуживание",
+   "amount": -8295.7,
+   "balance": 605778.89
+  },
+  {
+   "date": "2026-11-11",
+   "description": "Оплата аренды офиса",
+   "amount": -87008.0,
+   "balance": 518770.89
+  },
+  {
+   "date": "2026-11-12",
+   "description": "Поступление от ТОО Гамма",
+   "amount": 76497.28,
+   "balance": 595268.17
+  }
+ ]
+}

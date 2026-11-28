@@ -1,0 +1,85 @@
+{
+ "doc_type": "bank_statement",
+ "account_holder": "Dana Placeholder",
+ "account_number": "4400123455667788",
+ "currency": null,
+ "period_start": "2026-09-01",
+ "period_end": "2026-09-16",
+ "opening_balance": 2815.24,
+ "closing_balance": 7791.44,
+ "injected_error_row": null,
+ "transactions": [
+  {
+   "date": "2026-09-16",
+   "description": "Direct debit INSURANCE",
+   "amount": -145.62,
+   "balance": 7791.44
+  },
+  {
+   "date": "2026-09-16",
+   "description": "POS COFFEE HOUSE",
+   "amount": 2780.3,
+   "balance": 7937.06
+  },
+  {
+   "date": "2026-09-16",
+   "description": "POS COFFEE HOUSE",
+   "amount": 2626.77,
+   "balance": 5156.76
+  },
+  {
+   "date": "2026-09-15",
+   "description": "Direct debit INSURANCE",
+   "amount": 1560.79,
+   "balance": 2529.99
+  },
+  {
+   "date": "2026-09-14",
+   "description": "Direct debit INSURANCE",
+   "amount": -575.61,
+   "balance": 969.2
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Monthly service fee",
+   "amount": -774.08,
+   "balance": 1544.81
+  },
+  {
+   "date": "2026-09-10",
+   "description": "Card GROCERY MART",
+   "amount": -224.54,
+   "balance": 2318.89
+  },
+  {
+   "date": "2026-09-07",
+   "description": "ACH PAYROLL ACME",
+   "amount": 259.74,
+   "balance": 2543.43
+  },
+  {
+   "date": "2026-09-06",
+   "description": "Direct debit INSURANCE",
+   "amount": -300.88,
+   "balance": 2283.69
+  },
+  {
+   "date": "2026-09-03",
+   "description": "POS COFFEE HOUSE",
+   "amount": -837.56,
+   "balance": 2584.57
+  },
+  {
+   "date": "2026-09-03",
+   "description": "Wire in client 4471",
+   "amount": 1089.84,
+   "balance": 3422.13
+  },
+  {
+   "date": "2026-09-01",
+   "description": "POS COFFEE HOUSE",
+   "amount": -482.95,
+   "balance": 2332.29
+  }
+ ]
+}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-11-29
+
+### Added
+- Column-aware bank-statement reader (`statement_table.py`): English, Russian and Kazakh headers, optional value-date column, signed-amount or debit/credit columns, multi-page tables, descriptions that wrap onto a second line, newest-first order.
+- A single mistyped printed balance is reported once ("looks wrong, the next row agrees") instead of cascading to every later row.
+- Synthetic statement fixtures and tests in `tests/statements/` (self-generated, MIT). On the 20 synthetic statements: 0.2.0 read 82/433 rows correctly (2 fully correct documents), 0.3.0 reads 433/433 (20 fully correct). These are development data.
+- `tests/test_no_header.py`: an `xfail(strict=True)` regression test for invoices with no table header (AWS sample), so the gap is measured and flips when fixed.
+
+### Changed
+- Statement parsing uses layout text first and the older plain-text line reader as a fallback.
+
 ## 0.2.0 - 2026-11-29
 
 ### Added

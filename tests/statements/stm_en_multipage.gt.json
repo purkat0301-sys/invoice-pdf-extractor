@@ -1,0 +1,584 @@
+{
+ "doc_type": "bank_statement",
+ "account_holder": "Aigerim Sample",
+ "account_number": "KZ339713576490914843",
+ "currency": "KZT",
+ "period_start": "2026-08-01",
+ "period_end": "2026-10-08",
+ "opening_balance": 708768.84,
+ "closing_balance": 3485359.59,
+ "injected_error_row": null,
+ "transactions": [
+  {
+   "date": "2026-08-01",
+   "description": "Salary payment",
+   "amount": -4429.87,
+   "balance": 704338.97
+  },
+  {
+   "date": "2026-08-01",
+   "description": "ATM withdrawal",
+   "amount": -33470.32,
+   "balance": 670868.65
+  },
+  {
+   "date": "2026-08-03",
+   "description": "Utility bill payment",
+   "amount": -55967.93,
+   "balance": 614900.72
+  },
+  {
+   "date": "2026-08-05",
+   "description": "Refund from vendor",
+   "amount": -103972.92,
+   "balance": 510927.8
+  },
+  {
+   "date": "2026-08-06",
+   "description": "Card payment TAXI Ref AREEWG",
+   "amount": 268202.33,
+   "balance": 779130.13
+  },
+  {
+   "date": "2026-08-06",
+   "description": "ATM withdrawal",
+   "amount": -73616.22,
+   "balance": 705513.91
+  },
+  {
+   "date": "2026-08-06",
+   "description": "Utility bill payment",
+   "amount": -125618.16,
+   "balance": 579895.75
+  },
+  {
+   "date": "2026-08-08",
+   "description": "Salary payment",
+   "amount": 292219.91,
+   "balance": 872115.66
+  },
+  {
+   "date": "2026-08-09",
+   "description": "Bank fee monthly",
+   "amount": -58032.42,
+   "balance": 814083.24
+  },
+  {
+   "date": "2026-08-09",
+   "description": "ATM withdrawal",
+   "amount": 58562.47,
+   "balance": 872645.71
+  },
+  {
+   "date": "2026-08-11",
+   "description": "Utility bill payment",
+   "amount": -140287.41,
+   "balance": 732358.3
+  },
+  {
+   "date": "2026-08-13",
+   "description": "Refund from vendor Ref FWVALH",
+   "amount": 291668.72,
+   "balance": 1024027.02
+  },
+  {
+   "date": "2026-08-15",
+   "description": "ATM withdrawal",
+   "amount": 266614.99,
+   "balance": 1290642.01
+  },
+  {
+   "date": "2026-08-15",
+   "description": "Refund from vendor",
+   "amount": 24159.13,
+   "balance": 1314801.14
+  },
+  {
+   "date": "2026-08-15",
+   "description": "Card payment SUPERMARKET SMALL Ref RSZPKR",
+   "amount": 258502.05,
+   "balance": 1573303.19
+  },
+  {
+   "date": "2026-08-15",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -55577.19,
+   "balance": 1517726.0
+  },
+  {
+   "date": "2026-08-16",
+   "description": "Salary payment",
+   "amount": -42899.71,
+   "balance": 1474826.29
+  },
+  {
+   "date": "2026-08-17",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": 144399.57,
+   "balance": 1619225.86
+  },
+  {
+   "date": "2026-08-18",
+   "description": "Utility bill payment Ref HMBCMF",
+   "amount": -113705.83,
+   "balance": 1505520.03
+  },
+  {
+   "date": "2026-08-19",
+   "description": "Utility bill payment",
+   "amount": 239963.86,
+   "balance": 1745483.89
+  },
+  {
+   "date": "2026-08-20",
+   "description": "Card payment TAXI",
+   "amount": -115966.38,
+   "balance": 1629517.51
+  },
+  {
+   "date": "2026-08-20",
+   "description": "Salary payment",
+   "amount": -68453.79,
+   "balance": 1561063.72
+  },
+  {
+   "date": "2026-08-21",
+   "description": "Transfer from client Orbit Ltd Ref QFBMJF",
+   "amount": 336294.98,
+   "balance": 1897358.7
+  },
+  {
+   "date": "2026-08-21",
+   "description": "Bank fee monthly",
+   "amount": -143344.8,
+   "balance": 1754013.9
+  },
+  {
+   "date": "2026-08-21",
+   "description": "Utility bill payment",
+   "amount": -54637.66,
+   "balance": 1699376.24
+  },
+  {
+   "date": "2026-08-21",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": 186149.13,
+   "balance": 1885525.37
+  },
+  {
+   "date": "2026-08-22",
+   "description": "Card payment TAXI",
+   "amount": -17117.44,
+   "balance": 1868407.93
+  },
+  {
+   "date": "2026-08-23",
+   "description": "Card payment TAXI",
+   "amount": 297873.28,
+   "balance": 2166281.21
+  },
+  {
+   "date": "2026-08-24",
+   "description": "Refund from vendor",
+   "amount": 175809.49,
+   "balance": 2342090.7
+  },
+  {
+   "date": "2026-08-24",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": -96439.84,
+   "balance": 2245650.86
+  },
+  {
+   "date": "2026-08-26",
+   "description": "Refund from vendor Ref JXPVNR",
+   "amount": 396874.45,
+   "balance": 2642525.31
+  },
+  {
+   "date": "2026-08-27",
+   "description": "Utility bill payment Ref VPPMYE",
+   "amount": -116160.56,
+   "balance": 2526364.75
+  },
+  {
+   "date": "2026-08-27",
+   "description": "Transfer to savings Ref CRFXVE",
+   "amount": 60310.35,
+   "balance": 2586675.1
+  },
+  {
+   "date": "2026-08-28",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -57161.73,
+   "balance": 2529513.37
+  },
+  {
+   "date": "2026-08-28",
+   "description": "Salary payment",
+   "amount": -144626.96,
+   "balance": 2384886.41
+  },
+  {
+   "date": "2026-08-29",
+   "description": "Salary payment",
+   "amount": -143350.67,
+   "balance": 2241535.74
+  },
+  {
+   "date": "2026-08-30",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -29836.99,
+   "balance": 2211698.75
+  },
+  {
+   "date": "2026-08-30",
+   "description": "Refund from vendor",
+   "amount": -127510.79,
+   "balance": 2084187.96
+  },
+  {
+   "date": "2026-08-31",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -113077.57,
+   "balance": 1971110.39
+  },
+  {
+   "date": "2026-09-01",
+   "description": "Refund from vendor",
+   "amount": 256561.79,
+   "balance": 2227672.18
+  },
+  {
+   "date": "2026-09-02",
+   "description": "ATM withdrawal",
+   "amount": -26204.7,
+   "balance": 2201467.48
+  },
+  {
+   "date": "2026-09-03",
+   "description": "Salary payment Ref LPGYFR",
+   "amount": -117689.74,
+   "balance": 2083777.74
+  },
+  {
+   "date": "2026-09-03",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -73048.17,
+   "balance": 2010729.57
+  },
+  {
+   "date": "2026-09-04",
+   "description": "Bank fee monthly Ref PHPJDZ",
+   "amount": 328562.09,
+   "balance": 2339291.66
+  },
+  {
+   "date": "2026-09-05",
+   "description": "Utility bill payment",
+   "amount": -54402.57,
+   "balance": 2284889.09
+  },
+  {
+   "date": "2026-09-06",
+   "description": "Refund from vendor",
+   "amount": -39242.5,
+   "balance": 2245646.59
+  },
+  {
+   "date": "2026-09-06",
+   "description": "ATM withdrawal Ref XSPKQK",
+   "amount": 46580.54,
+   "balance": 2292227.13
+  },
+  {
+   "date": "2026-09-07",
+   "description": "Card payment SUPERMARKET SMALL Ref RVHVYS",
+   "amount": -143615.67,
+   "balance": 2148611.46
+  },
+  {
+   "date": "2026-09-07",
+   "description": "Salary payment",
+   "amount": 243158.24,
+   "balance": 2391769.7
+  },
+  {
+   "date": "2026-09-09",
+   "description": "Salary payment Ref YRUXDG",
+   "amount": 273070.43,
+   "balance": 2664840.13
+  },
+  {
+   "date": "2026-09-09",
+   "description": "Refund from vendor",
+   "amount": -53554.91,
+   "balance": 2611285.22
+  },
+  {
+   "date": "2026-09-09",
+   "description": "Bank fee monthly Ref BLFRSA",
+   "amount": -71039.55,
+   "balance": 2540245.67
+  },
+  {
+   "date": "2026-09-09",
+   "description": "Card payment TAXI",
+   "amount": -98453.86,
+   "balance": 2441791.81
+  },
+  {
+   "date": "2026-09-10",
+   "description": "ATM withdrawal Ref WBQJPQ",
+   "amount": 330284.34,
+   "balance": 2772076.15
+  },
+  {
+   "date": "2026-09-12",
+   "description": "Refund from vendor",
+   "amount": -136244.28,
+   "balance": 2635831.87
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Card payment TAXI",
+   "amount": 355455.42,
+   "balance": 2991287.29
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Transfer from client Orbit Ltd Ref GGZDCB",
+   "amount": -43800.46,
+   "balance": 2947486.83
+  },
+  {
+   "date": "2026-09-13",
+   "description": "ATM withdrawal",
+   "amount": 262278.85,
+   "balance": 3209765.68
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Card payment TAXI Ref CKWXUA",
+   "amount": -110615.28,
+   "balance": 3099150.4
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Online purchase MARKETPLACE",
+   "amount": -47879.95,
+   "balance": 3051270.45
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Salary payment Ref URUNKX",
+   "amount": 75307.16,
+   "balance": 3126577.61
+  },
+  {
+   "date": "2026-09-13",
+   "description": "Transfer to savings",
+   "amount": -148868.7,
+   "balance": 2977708.91
+  },
+  {
+   "date": "2026-09-15",
+   "description": "ATM withdrawal",
+   "amount": 103892.3,
+   "balance": 3081601.21
+  },
+  {
+   "date": "2026-09-15",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -131232.21,
+   "balance": 2950369.0
+  },
+  {
+   "date": "2026-09-15",
+   "description": "Card payment SUPERMARKET SMALL Ref NHURFH",
+   "amount": 71321.34,
+   "balance": 3021690.34
+  },
+  {
+   "date": "2026-09-16",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -47285.57,
+   "balance": 2974404.77
+  },
+  {
+   "date": "2026-09-17",
+   "description": "Salary payment Ref DZRAZB",
+   "amount": 249485.19,
+   "balance": 3223889.96
+  },
+  {
+   "date": "2026-09-17",
+   "description": "ATM withdrawal Ref KNRFGL",
+   "amount": -54676.29,
+   "balance": 3169213.67
+  },
+  {
+   "date": "2026-09-19",
+   "description": "Card payment TAXI",
+   "amount": -73532.53,
+   "balance": 3095681.14
+  },
+  {
+   "date": "2026-09-19",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -75052.68,
+   "balance": 3020628.46
+  },
+  {
+   "date": "2026-09-20",
+   "description": "Utility bill payment",
+   "amount": -125213.86,
+   "balance": 2895414.6
+  },
+  {
+   "date": "2026-09-20",
+   "description": "Transfer from client Orbit Ltd Ref VZJCAX",
+   "amount": 16419.54,
+   "balance": 2911834.14
+  },
+  {
+   "date": "2026-09-22",
+   "description": "Online purchase MARKETPLACE",
+   "amount": -91021.52,
+   "balance": 2820812.62
+  },
+  {
+   "date": "2026-09-22",
+   "description": "Transfer from client Orbit Ltd",
+   "amount": -15634.64,
+   "balance": 2805177.98
+  },
+  {
+   "date": "2026-09-24",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": 356596.08,
+   "balance": 3161774.06
+  },
+  {
+   "date": "2026-09-24",
+   "description": "Utility bill payment",
+   "amount": 334889.61,
+   "balance": 3496663.67
+  },
+  {
+   "date": "2026-09-25",
+   "description": "Salary payment",
+   "amount": -107835.1,
+   "balance": 3388828.57
+  },
+  {
+   "date": "2026-09-26",
+   "description": "Refund from vendor",
+   "amount": -43165.72,
+   "balance": 3345662.85
+  },
+  {
+   "date": "2026-09-26",
+   "description": "Utility bill payment",
+   "amount": -66130.6,
+   "balance": 3279532.25
+  },
+  {
+   "date": "2026-09-26",
+   "description": "Transfer to savings Ref LZXGLA",
+   "amount": 59668.32,
+   "balance": 3339200.57
+  },
+  {
+   "date": "2026-09-26",
+   "description": "ATM withdrawal",
+   "amount": 226725.88,
+   "balance": 3565926.45
+  },
+  {
+   "date": "2026-09-27",
+   "description": "Transfer to savings",
+   "amount": -116051.18,
+   "balance": 3449875.27
+  },
+  {
+   "date": "2026-09-28",
+   "description": "Bank fee monthly",
+   "amount": -19038.56,
+   "balance": 3430836.71
+  },
+  {
+   "date": "2026-09-28",
+   "description": "Bank fee monthly",
+   "amount": -95623.31,
+   "balance": 3335213.4
+  },
+  {
+   "date": "2026-09-30",
+   "description": "Utility bill payment",
+   "amount": 51774.87,
+   "balance": 3386988.27
+  },
+  {
+   "date": "2026-10-01",
+   "description": "Transfer to savings",
+   "amount": 118759.32,
+   "balance": 3505747.59
+  },
+  {
+   "date": "2026-10-01",
+   "description": "Utility bill payment",
+   "amount": -19831.9,
+   "balance": 3485915.69
+  },
+  {
+   "date": "2026-10-02",
+   "description": "Transfer to savings Ref XDJUQX",
+   "amount": -89296.66,
+   "balance": 3396619.03
+  },
+  {
+   "date": "2026-10-02",
+   "description": "Utility bill payment",
+   "amount": -89100.57,
+   "balance": 3307518.46
+  },
+  {
+   "date": "2026-10-03",
+   "description": "Utility bill payment",
+   "amount": -15787.66,
+   "balance": 3291730.8
+  },
+  {
+   "date": "2026-10-04",
+   "description": "Online purchase MARKETPLACE Ref XFWWMK",
+   "amount": -48639.68,
+   "balance": 3243091.12
+  },
+  {
+   "date": "2026-10-04",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": -109261.46,
+   "balance": 3133829.66
+  },
+  {
+   "date": "2026-10-04",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": 112610.82,
+   "balance": 3246440.48
+  },
+  {
+   "date": "2026-10-06",
+   "description": "Card payment SUPERMARKET SMALL",
+   "amount": 276545.93,
+   "balance": 3522986.41
+  },
+  {
+   "date": "2026-10-08",
+   "description": "Card payment TAXI Ref PUPVTP",
+   "amount": -37626.82,
+   "balance": 3485359.59
+  }
+ ],
+ "pages": 3
+}

@@ -6,6 +6,7 @@ import re
 from typing import Optional
 
 from .numbers import detect_currency, parse_date, parse_number
+from . import statement_table
 
 STATEMENT_HINTS = (
     "bank statement", "account statement", "выписка", "банктік көшірме",
@@ -115,7 +116,18 @@ def _parse_tx(line: str) -> Optional[dict]:
     }
 
 
-def parse_statement(text: str) -> dict:
+def parse_statement(text: str, plain_text: Optional[str] = None) -> dict:
+    """Parse a statement. `text` is layout-mode text; `plain_text` (optional) is used by the
+    older line-by-line reader when no table header is recognised."""
+    rows = statement_table.read_rows(text)
+    if rows:
+        opening, closing = statement_table.labelled_balances(text)
+        holder, account = _holder_account(text, statement_table.holder_of(text))
+        return _finish(text, rows, opening, closing, holder, account)
+    return _parse_lines(plain_text or text)
+
+
+def _parse_lines(text: str) -> dict:
     opening = closing = None
     for m in BAL_RE.finditer(text):
         kind = _balance_kind(m.group(1))
@@ -129,14 +141,7 @@ def parse_statement(text: str) -> dict:
     hm = HOLDER_RE.search(text)
     if hm:
         holder = hm.group(2).strip().splitlines()[0].strip()
-    account = None
-    iban = IBAN_RE.search(text.replace(" ", ""))
-    if iban:
-        account = iban.group(1)
-    else:
-        am = ACCOUNT_RE.search(text)
-        if am:
-            account = am.group(2).strip()
+    holder, account = _holder_account(text, holder)
 
     txs = []
     started = False
@@ -157,10 +162,31 @@ def parse_statement(text: str) -> dict:
         if tx:
             txs.append(tx)
 
+    return _finish(text, txs, opening, closing, holder, account)
+
+
+def _holder_account(text: str, holder: Optional[str]):
+    account = None
+    iban = IBAN_RE.search(text.replace(" ", ""))
+    if iban:
+        account = iban.group(1)
+    else:
+        am = ACCOUNT_RE.search(text)
+        if am:
+            account = am.group(2).strip()
+    return holder, account
+
+
+def _finish(text, txs, opening, closing, holder, account) -> dict:
     issues = []
+    order = txs
+    # statements printed newest-first: the first row carries the closing balance
+    if (len(txs) > 1 and closing is not None and txs[0].get("balance") is not None
+            and abs(txs[0]["balance"] - closing) <= 0.011 and abs(txs[-1]["balance"] - closing) > 0.011):
+        order = list(reversed(txs))
     if txs and opening is not None:
         running = opening
-        for i, tx in enumerate(txs, 1):
+        for i, tx in enumerate(order, 1):
             amt = tx["amount"]
             if amt is None:
                 credit = tx["credit"] or 0.0
@@ -168,14 +194,23 @@ def parse_statement(text: str) -> dict:
                 amt = credit - debit
                 tx["amount"] = amt
             expected = round(running + amt, 2)
+            misprint = False
             if tx["balance"] is not None and abs(expected - round(tx["balance"], 2)) > 0.05:
-                issues.append(
-                    f"tx {i}: previous {running} + amount {amt} != printed balance {tx['balance']}"
-                )
+                nxt = order[i] if i < len(order) else None
+                if nxt and nxt.get("balance") is not None and nxt.get("amount") is not None and \
+                        abs(round(expected + nxt["amount"], 2) - round(nxt["balance"], 2)) <= 0.05:
+                    # the next row continues from the computed balance: only this printed balance is off
+                    misprint = True
+                    issues.append(f"tx {i}: printed balance {tx['balance']} looks wrong; "
+                                  f"previous {running} + amount {amt} = {expected} and the next row agrees")
+                else:
+                    issues.append(
+                        f"tx {i}: previous {running} + amount {amt} != printed balance {tx['balance']}"
+                    )
                 tx["ok"] = False
             else:
                 tx["ok"] = True
-            running = tx["balance"] if tx["balance"] is not None else expected
+            running = expected if misprint else (tx["balance"] if tx["balance"] is not None else expected)
         if closing is not None and abs(round(running, 2) - round(closing, 2)) > 0.05:
             issues.append(f"final running balance ({running}) != closing balance ({closing})")
     elif opening is not None and closing is not None and txs:
@@ -184,7 +219,7 @@ def parse_statement(text: str) -> dict:
             issues.append(f"opening + net movement ({opening + net}) != closing ({closing})")
 
     dates = [t["date"] for t in txs if t.get("date")]
-    period = {"from": dates[0], "to": dates[-1]} if dates else None
+    period = {"from": min(dates), "to": max(dates)} if dates else None
 
     if not txs:
         status = "NO_ROWS"

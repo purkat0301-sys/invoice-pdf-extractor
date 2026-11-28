@@ -1,0 +1,104 @@
+{
+ "doc_type": "bank_statement",
+ "account_holder": "Сәрсенов Ерлан",
+ "account_number": "KZ929868146108151892",
+ "currency": "KZT",
+ "period_start": "2026-06-01",
+ "period_end": "2026-06-11",
+ "opening_balance": 771687.71,
+ "closing_balance": 390644.71,
+ "injected_error_row": 3,
+ "transactions": [
+  {
+   "date": "2026-06-02",
+   "description": "Клиенттен аударым",
+   "amount": -27849.22,
+   "balance": 743838.49
+  },
+  {
+   "date": "2026-06-02",
+   "description": "Коммуналдық төлем",
+   "amount": -122514.98,
+   "balance": 621323.51
+  },
+  {
+   "date": "2026-06-02",
+   "description": "Банкоматтан қолма-қол ақша",
+   "amount": -68730.32,
+   "balance": 552602.19
+  },
+  {
+   "date": "2026-06-03",
+   "description": "Банк комиссиясы",
+   "amount": -15001.69,
+   "balance": 537591.5
+  },
+  {
+   "date": "2026-06-04",
+   "description": "Клиенттен аударым",
+   "amount": -54086.88,
+   "balance": 483504.62
+  },
+  {
+   "date": "2026-06-05",
+   "description": "Банк комиссиясы",
+   "amount": -100193.16,
+   "balance": 383311.46
+  },
+  {
+   "date": "2026-06-05",
+   "description": "Такси төлемі",
+   "amount": -45013.34,
+   "balance": 338298.12
+  },
+  {
+   "date": "2026-06-05",
+   "description": "Жалақы есептелді",
+   "amount": -73047.91,
+   "balance": 265250.21
+  },
+  {
+   "date": "2026-06-06",
+   "description": "Картамен төлем ДҮКЕН",
+   "amount": 102039.32,
+   "balance": 367289.53
+  },
+  {
+   "date": "2026-06-07",
+   "description": "Клиенттен аударым",
+   "amount": -40514.45,
+   "balance": 326775.08
+  },
+  {
+   "date": "2026-06-09",
+   "description": "Коммуналдық төлем",
+   "amount": 246932.22,
+   "balance": 573707.3
+  },
+  {
+   "date": "2026-06-10",
+   "description": "Коммуналдық төлем",
+   "amount": -18839.05,
+   "balance": 554868.25
+  },
+  {
+   "date": "2026-06-10",
+   "description": "Банкоматтан қолма-қол ақша",
+   "amount": -34470.06,
+   "balance": 520398.19
+  },
+  {
+   "date": "2026-06-10",
+   "description": "Клиенттен аударым",
+   "amount": -44284.23,
+   "balance": 476113.96
+  },
+  {
+   "date": "2026-06-11",
+   "description": "Клиенттен аударым",
+   "amount": -85469.25,
+   "balance": 390644.71
+  }
+ ],
+ "pages": 1
+}

@@ -66,8 +66,8 @@ def extract_bytes(data: bytes, doc_type: str = "auto", password: Optional[str] =
         chosen = classify(text)
 
     if chosen == "bank_statement":
-        # the statement parser was written for pypdf's plain text mode
-        parsed = parse_statement(pdf["plain_text"] or text)
+        # layout text for the column-aware reader; plain text for the fallback line reader
+        parsed = parse_statement(text, pdf["plain_text"] or None)
     else:
         parsed = parse_invoice(text)
     result.update(parsed)
