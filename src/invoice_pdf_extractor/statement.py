@@ -22,6 +22,15 @@ ACCOUNT_RE = re.compile(r"(account|iban|счет|счёт|шот)\s*(?:no\.?|num
 HOLDER_RE = re.compile(r"(account\s+holder|client|клиент|держатель)\s*[:\-]?\s*(.+)", re.I)
 
 
+_EXTRA_MARKERS = ("statement", "выписка", "остаток", "үзінді", "қалдық", "kontoauszug", "rekeningafschrift",
+                  "relevé de compte", "releve de compte")
+
+
+def has_statement_marker(text: str) -> bool:
+    low = text.lower()
+    return any(hint in low for hint in STATEMENT_HINTS + _EXTRA_MARKERS)
+
+
 def looks_like_statement(text: str) -> int:
     score = 0
     low = text.lower()
@@ -177,8 +186,17 @@ def parse_statement(text: str) -> dict:
     dates = [t["date"] for t in txs if t.get("date")]
     period = {"from": dates[0], "to": dates[-1]} if dates else None
 
+    if not txs:
+        status = "NO_ROWS"
+        issues.insert(0, "no transactions found")
+    elif issues:
+        status = "NEEDS_REVIEW"
+    else:
+        status = "ok"
+
     return {
         "doc_type": "bank_statement",
+        "status": status,
         "account_holder": holder,
         "account": account,
         "currency": detect_currency(text),
@@ -186,6 +204,6 @@ def parse_statement(text: str) -> dict:
         "opening_balance": opening,
         "closing_balance": closing,
         "transactions": txs,
-        "validation_ok": not issues,
+        "validation_ok": status == "ok",
         "validation_issues": issues,
     }

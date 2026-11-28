@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional, Union
 
+from . import __version__
 from .invoice import looks_like_invoice, parse_invoice
 from .pdf_text import PdfError, read_pdf_text
-from .statement import looks_like_statement, parse_statement
+from .statement import has_statement_marker, looks_like_statement, parse_statement
 
 
 class ExtractError(Exception):
@@ -23,6 +24,20 @@ NO_TEXT_HINT = (
 )
 
 
+def classify(text: str) -> str:
+    """Pick invoice or bank_statement.
+
+    An IBAN or the words debit/credit appear on many invoices, so a document is only
+    treated as a bank statement when it carries an explicit statement marker (for example
+    "bank statement", "opening balance", "выписка") and scores higher than as an invoice.
+    """
+    inv = looks_like_invoice(text)
+    stm = looks_like_statement(text)
+    if has_statement_marker(text) and stm > inv:
+        return "bank_statement"
+    return "invoice"
+
+
 def extract_bytes(data: bytes, doc_type: str = "auto", password: Optional[str] = None) -> dict:
     try:
         pdf = read_pdf_text(data, password=password)
@@ -33,12 +48,13 @@ def extract_bytes(data: bytes, doc_type: str = "auto", password: Optional[str] =
         "meta": {
             "pages": pdf["pages"],
             "has_text_layer": pdf["has_text_layer"],
-            "engine": "invoice-pdf-extractor-lite/0.1.0",
+            "engine": f"invoice-pdf-extractor/{__version__}",
         }
     }
     if not pdf["has_text_layer"]:
         result.update({
             "doc_type": "unknown",
+            "status": "error",
             "error": "no_text_layer",
             "message": NO_TEXT_HINT,
         })
@@ -47,17 +63,11 @@ def extract_bytes(data: bytes, doc_type: str = "auto", password: Optional[str] =
     text = pdf["text"]
     chosen = doc_type
     if chosen == "auto":
-        inv = looks_like_invoice(text)
-        stm = looks_like_statement(text)
-        if stm > inv and stm >= 3:
-            chosen = "bank_statement"
-        elif inv >= 3:
-            chosen = "invoice"
-        else:
-            chosen = "invoice" if inv >= stm else "bank_statement"
+        chosen = classify(text)
 
     if chosen == "bank_statement":
-        parsed = parse_statement(text)
+        # the statement parser was written for pypdf's plain text mode
+        parsed = parse_statement(pdf["plain_text"] or text)
     else:
         parsed = parse_invoice(text)
     result.update(parsed)

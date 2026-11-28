@@ -19,3 +19,4 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - run: python -m pytest -q
       - run: invoice-pdf extract examples/sample_invoice.pdf examples/sample_statement.pdf -o /tmp/out
+      - run: python scripts/benchmark_real.py

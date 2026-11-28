@@ -27,10 +27,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-o", "--out", default="out", help="Output directory (default: out)")
     p.add_argument("--type", choices=["auto", "invoice", "bank_statement"], default="auto")
     p.add_argument("--password", help="Password for encrypted PDFs")
+    p.add_argument(
+        "--no-fail-on-review",
+        action="store_true",
+        help="Exit 0 even when a document has status NO_ROWS or NEEDS_REVIEW",
+    )
     args = parser.parse_args(argv)
 
     docs = []
     errors = 0
+    review = 0
     for path in args.files:
         name = Path(path).name
         try:
@@ -46,16 +52,23 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 kind = result.get("doc_type")
                 n = len(result.get("lines") or result.get("transactions") or [])
-                ok = "ok" if result.get("validation_ok") else "check"
+                status = result.get("status") or ("ok" if result.get("validation_ok") else "NEEDS_REVIEW")
+                if status != "ok":
+                    review += 1
                 issues = result.get("validation_issues") or []
                 extra = f" ({'; '.join(issues)})" if issues else ""
-                print(f"{name}: {kind} pages={result['meta']['pages']} rows={n} validation={ok}{extra}")
+                print(f"{name}: {kind} pages={result['meta']['pages']} rows={n} status={status}{extra}")
         docs.append(result)
 
     out = Path(args.out)
     write_outputs(docs, out)
     print(f"wrote {out}/results.xlsx, documents.csv, invoice_lines.csv, transactions.csv, results.json")
-    return 1 if errors else 0
+    if errors:
+        return 1
+    if review and not args.no_fail_on_review:
+        print(f"{review} document(s) need review (status NO_ROWS or NEEDS_REVIEW); exit code 3", file=sys.stderr)
+        return 3
+    return 0
 
 
 if __name__ == "__main__":

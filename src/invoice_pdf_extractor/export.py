@@ -12,11 +12,11 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 DOC_COLS = [
-    "source", "doc_type", "pages", "invoice_no", "invoice_date", "seller", "buyer",
+    "source", "doc_type", "status", "pages", "invoice_no", "invoice_date", "seller", "buyer",
     "account_holder", "account", "currency", "subtotal", "vat", "total",
     "opening_balance", "closing_balance", "validation_ok", "validation_issues", "error",
 ]
-INV_COLS = ["source", "description", "qty", "unit_price", "amount", "ok"]
+INV_COLS = ["source", "description", "qty", "unit_price", "amount", "included", "ok"]
 TX_COLS = ["source", "date", "description", "debit", "credit", "amount", "balance", "ok"]
 
 
@@ -30,6 +30,7 @@ def document_row(doc: dict) -> dict:
     return {
         "source": doc.get("source", ""),
         "doc_type": doc.get("doc_type", ""),
+        "status": doc.get("status") or ("error" if doc.get("error") else ""),
         "pages": meta.get("pages"),
         "invoice_no": doc.get("invoice_no"),
         "invoice_date": doc.get("invoice_date") or (period.get("from") if period else None),

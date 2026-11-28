@@ -18,7 +18,7 @@
 </tr>
 </table>
 
-<sub>Real run on the synthetic samples in <a href="examples">examples/</a> (generated for this repo, not customer documents).</sub>
+<sub>Left: synthetic sample from <a href="examples">examples/</a>. Right: a real run on the 11 public invoices in <a href="tests/real">tests/real/</a> (from the invoice2data test set, MIT).</sub>
 
 </div>
 
@@ -28,14 +28,18 @@
 
 Copying invoice totals and statement lines by hand is slow and error-prone. Template-based extractors need a new template for every supplier.
 This tool needs **no templates**: it finds the common fields, then **proves** the numbers add up, so you only look at the rows that do not.
+When it finds no line items, it says so (`NO_ROWS`) instead of reporting success.
 
 ## Features
 
-- 🧾 **Invoices**: number, date, due date, seller, buyer, subtotal, VAT, total, and line items for regular tables
+- 🧾 **Invoices**: number, date, seller, buyer, subtotal, VAT, total, and line items for tables with a header row
+- 🧭 **Column-aware tables**: numbers are mapped to the header's columns (qty, price, discount, tax, amount), continuation lines join the description, tables can continue on the next page
+- 🚦 **Honest status per document**: `ok`, `NO_ROWS` (nothing extracted) or `NEEDS_REVIEW` (a check failed or the total is missing); the CLI exits with code 3 when any document is not `ok`
+- 🗣️ **Labels in English, Russian, Kazakh, Dutch, German and French** (for example `Factuurnummer`, `Rechnungsdatum`, `Total TTC`, `Exclusief BTW`, `Итого к оплате`)
 - 🏦 **Bank statements**: account / IBAN, opening and closing balance, and every transaction row with a date and amounts
 - ✅ **Arithmetic checks**: `qty × price = amount`, lines = subtotal, subtotal + VAT = total, previous balance + amount = printed balance
 - 📊 **Outputs**: `results.xlsx` (failed rows highlighted), `documents.csv`, `invoice_lines.csv`, `transactions.csv`, `results.json`
-- 🌍 **Number and date formats**: `1,234.56`, `1 234,56`, `1.234,56`, `(1,234.56)`, `31.10.2026`, `2026-10-31`, `15 Oct 2026`; `$ € ₸ ₽` recognized
+- 🌍 **Number and date formats**: `1,234.56`, `1 234,56`, `1.234,56`, `(1,234.56)`, `31.10.2026`, `2026-10-31`, `03/20/2023`, `15 Oct 2026`, `7. Mai 2014`, `02 Juillet 2015`; `$ € ₸ ₽ £ ₹ Rs` recognized
 - 🔒 **Local only**: no upload, no external API; `--password` for encrypted PDFs (never written to output)
 
 ## Quick start
@@ -45,26 +49,53 @@ pip install git+https://github.com/purkat0301-sys/invoice-pdf-extractor
 invoice-pdf extract invoice.pdf statement.pdf -o out
 ```
 
-Open `out/results.xlsx`. Rows that fail a check are highlighted.
+Open `out/results.xlsx`. Rows that fail a check are highlighted, and every document has a `status` column.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[PDF with text layer] --> B[extract text per page]
+    A[PDF with text layer] --> B[layout text per page<br/>columns kept]
     B --> C{document type<br/>auto / forced}
-    C -- invoice --> D[header fields + line items]
+    C -- invoice --> D[labelled fields +<br/>column-mapped line items]
     C -- bank statement --> E[account, balances, transactions]
     D & E --> F[parse numbers and dates]
     F --> G[arithmetic validation]
-    G --> H[XLSX / CSV / JSON]
+    G --> S{status}
+    S --> H[XLSX / CSV / JSON]
 ```
+
+A document is only called a bank statement when it carries an explicit statement marker (such as "bank statement", "opening balance" or "выписка"); an IBAN or the word "debit" alone is not enough, because many invoices print both.
 
 | Flag | Meaning |
 |---|---|
 | `-o`, `--out` | Output folder (default `out`) |
 | `--type auto\|invoice\|bank_statement` | Force the document type |
 | `--password` | Password for an encrypted PDF |
+| `--no-fail-on-review` | Exit 0 even if a document is `NO_ROWS` or `NEEDS_REVIEW` |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every document is `ok` |
+| 1 | a file could not be read (not a PDF, wrong password, no text layer) |
+| 3 | at least one document is `NO_ROWS` or `NEEDS_REVIEW` |
+
+## Benchmark on real invoices
+
+`tests/real/` holds the 11 public sample invoices from [invoice2data](https://github.com/invoice-x/invoice2data)'s `tests/compare` folder (MIT, Copyright (c) 2015 Manuel Riel; see [the license copy](tests/real/LICENSE-invoice2data.md)), with invoice2data's expected values. They cover English, Dutch, German, French and Indian layouts. Reproduce with:
+
+```bash
+python scripts/benchmark_real.py
+```
+
+| Version | Fully correct invoices | Fields correct | Wrongly called a bank statement | `ok` with 0 rows |
+|---|---|---|---|---|
+| 0.1.0 | 0 / 11 | 25 / 69 (36%) | 4 | 10 |
+| 0.2.0 | 10 / 11 | 68 / 69 (99%) | 0 | 0 |
+
+Fields scored: document type, invoice number, date, total, subtotal, currency and number of line items (section headers and notes excluded), when invoice2data has a value for them. The remaining miss is the AWS invoice, whose charges are not in a table with a header row, so it returns `NO_ROWS`.
+
+**Read this number with care.** The 0.2.0 parser was developed while looking at these 11 files, so 99% is a development-set score, not a blind accuracy figure. Expect lower results on layouts that look different.
 
 ## Compared with invoice2data
 
@@ -77,7 +108,8 @@ Inspired by [invoice-x/invoice2data](https://github.com/invoice-x/invoice2data) 
 | Arithmetic validation | ✅ lines, VAT, running balance | not built in |
 | Excel output with highlighted errors | ✅ | CSV / JSON / XML |
 | Scanned PDFs (OCR) | ❌ | ✅ with OCR backends |
-| Precision on a known supplier layout | good for regular layouts | excellent with a tuned template |
+| Precision on a known supplier layout | good for tables with a header row | excellent with a tuned template |
+| Says when nothing was extracted | ✅ `NO_ROWS` status, exit code 3 | see project |
 
 If you process thousands of invoices from the same few suppliers, a tuned invoice2data template is hard to beat. If every file comes from someone different, start here.
 
@@ -87,12 +119,15 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 
 **Is my data sent anywhere?** No. Everything runs locally.
 
+**Why did I get `NO_ROWS`?** The document's fields may still be filled in, but no line-item table with a recognizable header row was found. Check the file by hand; the tool will not pretend it succeeded.
+
 **A field is wrong on my PDF.** Please open an issue with a **redacted or synthetic** sample. Never upload real personal or payment data.
 
 ## Limitations
 
-- Text-layer PDFs only; irregular or multi-column tables may be missed.
-- Field detection is heuristic and English-label oriented, with common European and CIS number formats.
+- **Reliable only on layouts similar to the samples** in `tests/real/` and `examples/`. Field and table detection is heuristic; check anything marked `NEEDS_REVIEW` or `NO_ROWS`.
+- Text-layer PDFs only. Line items need a table with a header row; lists without one (such as the AWS sample) return `NO_ROWS`.
+- Bank statements: the parser handles the English sample layout; Russian and Kazakh statement layouts are not parsed yet and return `NO_ROWS`.
 - Not on PyPI yet; install from GitHub.
 
 ## Roadmap
