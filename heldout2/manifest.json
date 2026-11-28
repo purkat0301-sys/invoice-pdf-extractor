@@ -1,0 +1,574 @@
+{
+ "name": "invoice-pdf-extractor fresh held-out set v2",
+ "created": "2026-11-29",
+ "rules": "Fresh held-out set v2. Built programmatically; no document text is printed or read by a person.\nRules fixed before running:\n - candidates: every PDF in mustangproject@f9678ec, horstoeko/zugferd@d7fb6ea, ZUGFeRD-csharp@a9975a8, easybill/zugferd-php@482db53\n - keep only PDFs with an embedded CII invoice (TypeCode 380/381/384/389/751/326/875/876/877) that gives number, issue date, currency and grand total\n - drop: same SHA256 as any burned-set or dev-set file; seller name equal to any seller in the burned set;\n   PDF Producer+Creator pair equal to any burned-set pair (same layout generator); no text layer (<200 chars by pdftotext)\n - dedupe: one file per (seller, invoice number, grand total); at most 4 files per seller (first by path order)\n",
+ "conventions": {
+  "total": "GrandTotalAmount: the invoice total including VAT, not the amount due after prepayments or previous balance",
+  "credit_notes": "type 381 amounts are positive magnitudes, as in EN 16931; an extractor must report them positive (it may flag the document as a credit note)",
+  "lines": "documents whose XML has no line items are not scored on lines"
+ },
+ "files": [
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/MustangBeispiel20221026.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "000.pdf",
+   "sha256": "98a694e3eaca6c7e37a85cba73a640977c121c01549e09182836b433d8d53a18",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/MustangBeispiel20221026.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "02a492ff71a7",
+   "gt": {
+    "invoice_no": "RE1001",
+    "invoice_date": "2022-10-26",
+    "currency": "EUR",
+    "total": 963.11,
+    "subtotal": 809.34,
+    "line_count": 2,
+    "line_amounts": [
+     84.95,
+     719.4
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/3. EN16931/E13_Kleinunternehmer_ohneUStId/E13_01_Kleinunternehmer_ohneUStId_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "001.pdf",
+   "sha256": "2dbb87e87a9bc469fac7664c2663e94dcb06badf347912beaf3ac5529358b569",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/3. EN16931/E13_Kleinunternehmer_ohneUStId/E13_01_Kleinunternehmer_ohneUStId_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "0e7dc6f33891",
+   "gt": {
+    "invoice_no": "123",
+    "invoice_date": "2026-06-03",
+    "currency": "EUR",
+    "total": 1.0,
+    "subtotal": 1.0,
+    "line_count": 1,
+    "line_amounts": [
+     1.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/3. EN16931/E17_Photovoltaik/E17_01_Photovoltaik_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "002.pdf",
+   "sha256": "e79de4044633c1b892c8c9efcb1be1d566dcb97cfaf1b549d816da8cb8260fbd",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/3. EN16931/E17_Photovoltaik/E17_01_Photovoltaik_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "6d56f51cb7f0",
+   "gt": {
+    "invoice_no": "471102",
+    "invoice_date": "2026-05-15",
+    "currency": "EUR",
+    "total": 3273.0,
+    "subtotal": 3273.0,
+    "line_count": 2,
+    "line_amounts": [
+     205.0,
+     3068.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X01_Dauermietrechnung_u_Nebenkostenabrechnung/X01_02_600700801000_NK_Abrechnung_zur_Dauermietrechnung_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "003.pdf",
+   "sha256": "3940a3b6c8c3b073466e77fad8449c815818810ac22d0119804c04a34d912a67",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X01_Dauermietrechnung_u_Nebenkostenabrechnung/X01_02_600700801000_NK_Abrechnung_zur_Dauermietrechnung_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "133a98bac94c",
+   "gt": {
+    "invoice_no": "600700801000",
+    "invoice_date": "2026-12-31",
+    "currency": "EUR",
+    "total": 202.3,
+    "subtotal": 170.0,
+    "line_count": 4,
+    "line_amounts": [
+     -1000.0,
+     -680.0,
+     900.0,
+     950.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X01_Dauermietrechnung_u_Nebenkostenabrechnung/X01_03_7600700800900_Dauermietrechnung_KorrekturRE__fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "004.pdf",
+   "sha256": "5abd42ff7c11e9f9fe37047a2f2301441c1fa9ccf42e3afc0d0c3b3309333ac7",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X01_Dauermietrechnung_u_Nebenkostenabrechnung/X01_03_7600700800900_Dauermietrechnung_KorrekturRE__fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "133a98bac94c",
+   "gt": {
+    "invoice_no": "7600700800900",
+    "invoice_date": "2027-06-01",
+    "currency": "EUR",
+    "total": -59.5,
+    "subtotal": -50.0,
+    "line_count": 1,
+    "line_amounts": [
+     -50.0
+    ],
+    "type_code": "384"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X02_SubInvoiceLines_Buero_Material_Bsp3/X02_01_SubInvoiceLines_Buero_Material_Bsp3___fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "005.pdf",
+   "sha256": "48a4c5eef2b91a90e06fa3bd54095c70c4ec517ba4beb7c636e109d88cf63629",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X02_SubInvoiceLines_Buero_Material_Bsp3/X02_01_SubInvoiceLines_Buero_Material_Bsp3___fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "44b1702f4341",
+   "gt": {
+    "invoice_no": "99877",
+    "invoice_date": "2026-05-30",
+    "currency": "EUR",
+    "total": 1671.95,
+    "subtotal": 1405.0,
+    "line_count": 8,
+    "line_amounts": [
+     -50.0,
+     -45.0,
+     90.0,
+     360.0,
+     405.0,
+     450.0,
+     600.0,
+     1000.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X03_Abschlagsrechnung_SubInvoiceLine_u_LV_Nr/X03_01_Abschlagsrechnung_SubInvoiceLine_u_LV_Nr_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "006.pdf",
+   "sha256": "483db3716aad8008b8bb8dc8a665f5c081aac5b0d1a51f2c453253818b68ac10",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X03_Abschlagsrechnung_SubInvoiceLine_u_LV_Nr/X03_01_Abschlagsrechnung_SubInvoiceLine_u_LV_Nr_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "a6e9d53b0afa",
+   "gt": {
+    "invoice_no": "210111 mit LV",
+    "invoice_date": "2026-05-30",
+    "currency": "EUR",
+    "total": 4284.0,
+    "subtotal": 3600.0,
+    "line_count": 6,
+    "line_amounts": [
+     700.0,
+     700.0,
+     700.0,
+     1500.0,
+     2100.0,
+     3600.0
+    ],
+    "type_code": "875"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X04_Sammelrechnung_3_Bestellungen/X04_01_Sammelrechnung_3_Bestellungen_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "007.pdf",
+   "sha256": "e7fbe773cfa5fe7f9c1ccef88445bd856af37642491800a8761a59903c6c6fd0",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X04_Sammelrechnung_3_Bestellungen/X04_01_Sammelrechnung_3_Bestellungen_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "5591e10e9bf3",
+   "gt": {
+    "invoice_no": "6063636771001",
+    "invoice_date": "2026-08-27",
+    "currency": "EUR",
+    "total": 655.38,
+    "subtotal": 554.55,
+    "line_count": 7,
+    "line_amounts": [
+     37.8,
+     45.8,
+     51.5,
+     66.6,
+     73.94,
+     131.04,
+     147.87
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_01_einfach_Bau__1_Abschlagsrechnung_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "008.pdf",
+   "sha256": "15ea5eb6d5877d4d088fe27955da485c446cc99b7c3d3de191a864e41d4e9942",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_01_einfach_Bau__1_Abschlagsrechnung_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "a6e9d53b0afa",
+   "gt": {
+    "invoice_no": "210111",
+    "invoice_date": "2025-05-30",
+    "currency": "EUR",
+    "total": 4284.0,
+    "subtotal": 3600.0,
+    "line_count": 2,
+    "line_amounts": [
+     1500.0,
+     2100.0
+    ],
+    "type_code": "875"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_02_einfach_Bau__2_Abschlagsrechnung_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "009.pdf",
+   "sha256": "b63be24ad72e1d2e0c09b6753a5c2ea2af73acc452b6218550f44ab400d709e4",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_02_einfach_Bau__2_Abschlagsrechnung_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "a6e9d53b0afa",
+   "gt": {
+    "invoice_no": "210112",
+    "invoice_date": "2025-06-06",
+    "currency": "EUR",
+    "total": 15291.5,
+    "subtotal": 12850.0,
+    "line_count": 5,
+    "line_amounts": [
+     1500.0,
+     2000.0,
+     2100.0,
+     2250.0,
+     5000.0
+    ],
+    "type_code": "875"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_03_einfach_Bau_Schlussrechnung_mit_Steuer_Zusammenstellung_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "010.pdf",
+   "sha256": "2019cce676d5e9df6c26c32c343a78f3a55d85b546d4165f5d40bf70f3408ece",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X05_Bau_Rechnungen Abschlag_SchlussRechnung/X05_03_einfach_Bau_Schlussrechnung_mit_Steuer_Zusammenstellung_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "a6e9d53b0afa",
+   "gt": {
+    "invoice_no": "210113",
+    "invoice_date": "2025-06-30",
+    "currency": "EUR",
+    "total": 16779.0,
+    "subtotal": 14100.0,
+    "line_count": 7,
+    "line_amounts": [
+     500.0,
+     750.0,
+     1500.0,
+     2000.0,
+     2100.0,
+     2250.0,
+     5000.0
+    ],
+    "type_code": "877"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X06_Fallschutz-Set_SubInvoiceLine_Bsp5/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "011.pdf",
+   "sha256": "f02aea4520a396a783d10c31b788373b528dcfb64f16240fb8a19bdc78c14b5c",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X06_Fallschutz-Set_SubInvoiceLine_Bsp5/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "5591e10e9bf3",
+   "gt": {
+    "invoice_no": "9099999999",
+    "invoice_date": "2026-10-31",
+    "currency": "EUR",
+    "total": 53550.0,
+    "subtotal": 45000.0,
+    "line_count": 5,
+    "line_amounts": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     45000.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X12_Maschinen-Serial_NR__BT-X-307/X12_01_Maschinen-Serial_NR__BT-X-307_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "012.pdf",
+   "sha256": "50b44c5b4b2c8951a879d1ac52618c6ce946013f02c8b5d63147d6d1ab4eae16",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X12_Maschinen-Serial_NR__BT-X-307/X12_01_Maschinen-Serial_NR__BT-X-307_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "5591e10e9bf3",
+   "gt": {
+    "invoice_no": "6069999999",
+    "invoice_date": "2026-05-02",
+    "currency": "EUR",
+    "total": 151.84,
+    "subtotal": 127.6,
+    "line_count": 1,
+    "line_amounts": [
+     127.6
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X13_Projektabschlussrechnung/X13_01_Projektabschlussrechnung_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "013.pdf",
+   "sha256": "ed991b6a0130503633adf1033a8915be5215ecf4bf805fd8d080414197adaff8",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X13_Projektabschlussrechnung/X13_01_Projektabschlussrechnung_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "5591e10e9bf3",
+   "gt": {
+    "invoice_no": "47110819",
+    "invoice_date": "2025-11-05",
+    "currency": "EUR",
+    "total": 23800.0,
+    "subtotal": 20000.0,
+    "line_count": 1,
+    "line_amounts": [
+     20000.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X17_SubInvoiceLines_Hardware_Bsp2/X17_01_SubInvoiceLines_Hardware_Bsp2_fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "014.pdf",
+   "sha256": "befdaf1708d0b32e3d522f962831bfae01ef5cb468a8ff6740e2172069fcdb48",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X17_SubInvoiceLines_Hardware_Bsp2/X17_01_SubInvoiceLines_Hardware_Bsp2_fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "44b1702f4341",
+   "gt": {
+    "invoice_no": "99877",
+    "invoice_date": "2026-05-30",
+    "currency": "EUR",
+    "total": 1785.0,
+    "subtotal": 1500.0,
+    "line_count": 6,
+    "line_amounts": [
+     90.0,
+     360.0,
+     450.0,
+     450.0,
+     600.0,
+     1050.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X18_Subinvoiceline Kaffee Bundle Set Bsp 4/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4____fx.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "015.pdf",
+   "sha256": "0f81d785853a6844ffd150ede5c13d083cdab513082212a2dd7b7fe551b0ebc9",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZF252_Beispiele/4. EXTENDED/X18_Subinvoiceline Kaffee Bundle Set Bsp 4/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4____fx.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "8c890f5d756b",
+   "gt": {
+    "invoice_no": "50099877",
+    "invoice_date": "2026-05-30",
+    "currency": "EUR",
+    "total": 235.44,
+    "subtotal": 216.0,
+    "line_count": 6,
+    "line_amounts": [
+     30.0,
+     36.0,
+     60.0,
+     90.0,
+     126.0,
+     216.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/ZTESTZUGFERD_1_INVDSS_012015738820PDF-1.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "016.pdf",
+   "sha256": "8811a459e40e846a001031452b7f52e93540d6a4403b91d22b943b0aed74bc88",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/ZTESTZUGFERD_1_INVDSS_012015738820PDF-1.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "fe2e534af5ea",
+   "gt": {
+    "invoice_no": "2015738820",
+    "invoice_date": "2024-11-01",
+    "currency": "EUR",
+    "total": 447.88,
+    "subtotal": 376.37,
+    "line_count": 1,
+    "line_amounts": [
+     376.37
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/library/src/test/resources/zugferd_invoice.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "017.pdf",
+   "sha256": "0c6955ba818f3603e554e00f792cd16c49b8181f15eb6f20a2351fbf4395aa6f",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/library/src/test/resources/zugferd_invoice.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "7919fcaf36ee",
+   "gt": {
+    "invoice_no": "2014-03",
+    "invoice_date": "2014-07-11",
+    "currency": "EUR",
+    "total": 1005.55,
+    "subtotal": 845.0,
+    "line_count": 7,
+    "line_amounts": [
+     0.0,
+     40.0,
+     75.0,
+     150.0,
+     180.0,
+     200.0,
+     200.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/validator/src/test/resources/103767-Invoice-2026-03-24-1.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "018.pdf",
+   "sha256": "064c7b4928d69c5e6f4d640f23f0b3ce9ab6e309f7c061de48225897f5a5506c",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/validator/src/test/resources/103767-Invoice-2026-03-24-1.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "c04d4364dfc8",
+   "gt": {
+    "invoice_no": "103767",
+    "invoice_date": "2026-02-17",
+    "currency": "EUR",
+    "total": 681.87,
+    "subtotal": 573.0,
+    "line_count": 1,
+    "line_amounts": [
+     573.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "ZUGFeRD/mustangproject/validator/src/test/resources/Facture_F20180027.pdf",
+   "group": "ZUGFeRD/mustangproject",
+   "path": "019.pdf",
+   "sha256": "d8af03c13c0c6c60d55a88e6e640ce910423fa6d9fcfeb3be277ef0d8d6849dd",
+   "source": "https://github.com/ZUGFeRD/mustangproject/blob/f9678ecef593a970b76cf0622b64825a45f17b8d/validator/src/test/resources/Facture_F20180027.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "c3489b6b564e",
+   "gt": {
+    "invoice_no": "F20180027",
+    "invoice_date": "2018-12-31",
+    "currency": "EUR",
+    "total": 110.0,
+    "subtotal": 100.0,
+    "line_count": 3,
+    "line_amounts": [
+     5.0,
+     30.0,
+     60.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "horstoeko/zugferd/tests/assets/pdf_fx_extended_1.pdf",
+   "group": "horstoeko/zugferd",
+   "path": "020.pdf",
+   "sha256": "365e99a0b8c5c1680a513dcdb2531a89788c9da381fb4b050440542896eff0e2",
+   "source": "https://github.com/horstoeko/zugferd/blob/d7fb6ea5104ee53791531d248af4849152af5e51/tests/assets/pdf_fx_extended_1.pdf",
+   "license": "MIT",
+   "gt_source": "embedded CII XML",
+   "seller_key": "c3489b6b564e",
+   "gt": {
+    "invoice_no": "F20200027",
+    "invoice_date": "2020-01-15",
+    "currency": "EUR",
+    "total": 110.0,
+    "subtotal": 100.0,
+    "line_count": 3,
+    "line_amounts": [
+     5.0,
+     30.0,
+     60.0
+    ],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "horstoeko/zugferd/tests/assets/pdf_fx_minimum_1.pdf",
+   "group": "horstoeko/zugferd",
+   "path": "021.pdf",
+   "sha256": "fb306c3cecf133b786a9ede73fbfb3bb08f98fe24b9083531ea09cc14ded9247",
+   "source": "https://github.com/horstoeko/zugferd/blob/d7fb6ea5104ee53791531d248af4849152af5e51/tests/assets/pdf_fx_minimum_1.pdf",
+   "license": "MIT",
+   "gt_source": "embedded CII XML",
+   "seller_key": "c3489b6b564e",
+   "gt": {
+    "invoice_no": "F20220027",
+    "invoice_date": "2022-01-31",
+    "currency": "EUR",
+    "total": 110.0,
+    "subtotal": 100.0,
+    "line_count": 0,
+    "line_amounts": [],
+    "type_code": "380"
+   }
+  },
+  {
+   "id": "stephanstapel/ZUGFeRD-csharp/documentation/zugferd233de/Beispiele/4. EXTENDED/EXTENDED_Projektabschlussrechnung/EXTENDED_Projektabschlussrechnung.pdf",
+   "group": "stephanstapel/ZUGFeRD-csharp",
+   "path": "022.pdf",
+   "sha256": "b17c2d8752c63a3dcb91c1986216101c1fdddedea868ecbed28b8d2837b65f87",
+   "source": "https://github.com/stephanstapel/ZUGFeRD-csharp/blob/a9975a82a4d026792c5749fffa4226f3d619cde6/documentation/zugferd233de/Beispiele/4. EXTENDED/EXTENDED_Projektabschlussrechnung/EXTENDED_Projektabschlussrechnung.pdf",
+   "license": "Apache-2.0",
+   "gt_source": "embedded CII XML",
+   "seller_key": "c3823afa4d9b",
+   "gt": {
+    "invoice_no": "47110819",
+    "invoice_date": "2024-11-15",
+    "currency": "EUR",
+    "total": 23800.0,
+    "subtotal": 20000.0,
+    "line_count": 1,
+    "line_amounts": [
+     20000.0
+    ],
+    "type_code": "380"
+   }
+  }
+ ]
+}
