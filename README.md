@@ -18,7 +18,7 @@
 </tr>
 </table>
 
-<sub>Left: synthetic sample from <a href="examples">examples/</a>. Right: a real run on the 11 public invoices in <a href="tests/real">tests/real/</a> (from the invoice2data test set, MIT).</sub>
+<sub>Left: synthetic sample from <a href="examples">examples/</a>. Right: a run on the 11 development invoices in <a href="tests/real">tests/real/</a> (invoice2data test set, MIT). See <a href="#benchmark">Benchmark</a> for the held-out score.</sub>
 
 </div>
 
@@ -80,31 +80,28 @@ A document is only called a bank statement when it carries an explicit statement
 | 1 | a file could not be read (not a PDF, wrong password, no text layer) |
 | 3 | at least one document is `NO_ROWS` or `NEEDS_REVIEW` |
 
-## Benchmark on real invoices
+## Benchmark
 
-`tests/real/` holds the 11 public sample invoices from [invoice2data](https://github.com/invoice-x/invoice2data)'s `tests/compare` folder (MIT, Copyright (c) 2015 Manuel Riel; see [the license copy](tests/real/LICENSE-invoice2data.md)), with invoice2data's expected values. They cover English, Dutch, German, French and Indian layouts. Reproduce with:
+**Held-out result (143 public sample invoices the parser was never tuned on): 4 fully correct documents, 52% of fields correct.** That is the number to expect from a layout the tool has not seen, and it is low. Details, sources and the failure analysis are in [HELDOUT.md](HELDOUT.md).
 
-```bash
-python scripts/benchmark_real.py
-```
+| Held-out group (source, licence) | Docs | Fully correct | Fields correct | `ok` | `NEEDS_REVIEW` | `NO_ROWS` |
+|---|---|---|---|---|---|---|
+| ZUGFeRD / Factur-X corpus v2, German and French (Apache-2.0) | 78 | 4 | 186 / 390 (48%) | 0 | 30 | 48 |
+| ZUGFeRD corpus v1 (Apache-2.0) | 19 | 0 | 53 / 94 (56%) | 0 | 0 | 19 |
+| Factur-X / XRechnung samples (Apache-2.0) | 26 | 0 | 54 / 130 (42%) | 0 | 0 | 26 |
+| Contoso "Project Statement" PDFs from Azure-Samples (MIT) | 7 | 0 | 26 / 35 (74%) | 7 | 0 | 0 |
+| Contoso INV-100 variants from Azure-Samples (MIT) | 3 | 0 | 12 / 15 (80%) | 0 | 3 | 0 |
+| Russian synthetic invoices, text rendered to PDF (Apache-2.0) | 10 | 0 | 38 / 50 (76%) | 0 | 0 | 10 |
+| **All** | **143** | **4 (2.8%)** | **369 / 714 (51.7%)** | **7** | **33** | **103** |
 
-| Version | Fully correct invoices | Fields correct | Wrongly called a bank statement | `ok` with 0 rows |
-|---|---|---|---|---|
-| 0.1.0 | 0 / 11 | 25 / 69 (36%) | 4 | 10 |
-| 0.2.0 | 10 / 11 | 68 / 69 (99%) | 0 | 0 |
+- Fields scored: invoice number, date, currency, total, subtotal. Line items are scored separately: the item count and every item amount must match. They are right on 17 of the 132 documents that have items in the ground truth (12.9%).
+- Seven documents were reported `ok` and are still wrong (all seven miss the invoice number, two of them also get the date wrong; the status check does not cover either). Everything else that was wrong was flagged `NEEDS_REVIEW` or `NO_ROWS`, or at least not `ok`.
+- The ground truth comes from the XML embedded in the ZUGFeRD PDFs, from the dataset's own labels, or from the printed page. It was fixed before the first run (SHA256 manifest in [heldout/manifest.json](heldout/manifest.json)). The documents are downloaded from their original sources, not stored in this repository: `python heldout/fetch.py`, then `python scripts/benchmark_heldout.py`.
+- The set is dominated by a few templates (the ZUGFeRD samples repeat a handful of vendor layouts), and it is mostly German and French. It has no real Russian or Kazakh PDFs: no clearly licensed ones could be found, and the Russian documents above are generic plain-text invoices rendered by us. Read the numbers as "layouts the tool has not seen", not as a market-wide accuracy.
 
-Fields scored: document type, invoice number, date, total, subtotal, currency and number of line items (section headers and notes excluded), when invoice2data has a value for them. The remaining miss is the AWS invoice, whose charges are not in a table with a header row, so it returns `NO_ROWS`.
+### Development set (not a claim)
 
-The 8 files an independent reviewer picked from the same folder before this rework (AWS, Azure Interior, Flipkart, Netpresse, QualityHosting, Sammy Maystone, coolblue1, coolblue2), scored separately with the same rules:
-
-| Version | Fully correct invoices | Fields correct |
-|---|---|---|
-| 0.1.0 | 0 / 8 | 18 / 51 (35%) |
-| 0.2.0 | 7 / 8 | 50 / 51 (98%) |
-
-Reproduce with `python scripts/benchmark_real.py AmazonWebServices AzureInterior FlipkartInvoice NetpresseInvoice QualityHosting SammyMaystoneLinesTest coolblue1 coolblue2`. These 8 are a subset of the 11 above, so they are also part of the development set.
-
-**Read this number with care.** The 0.2.0 parser was developed while looking at these 11 files, so 99% is a development-set score, not a blind accuracy figure. Expect lower results on layouts that look different.
+While building 0.2.0 the parser was tuned on the 11 invoices in `tests/real/` (from [invoice2data](https://github.com/invoice-x/invoice2data)'s `tests/compare` folder, MIT, Copyright (c) 2015 Manuel Riel; see [the license copy](tests/real/LICENSE-invoice2data.md)). `python scripts/benchmark_real.py` still passes 10 of 11 on them, but that is a regression guard for files the parser was written against. It says nothing about unseen invoices; use the held-out table above.
 
 ## Compared with invoice2data
 
@@ -134,8 +131,8 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 
 ## Limitations
 
-- **Reliable only on layouts similar to the samples** in `tests/real/` and `examples/`. Field and table detection is heuristic; check anything marked `NEEDS_REVIEW` or `NO_ROWS`.
-- Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS`. Two of the 11 real samples do this today:
+- **Reliable only on layouts similar to the samples** in `tests/real/` and `examples/`. On 143 unseen public invoices only 4 came back fully correct (see [Benchmark](#benchmark)); field and table detection is heuristic, so check every document. `ok` is not a guarantee: 7 documents were `ok` with a missing invoice number.
+- Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS` (103 of the 143 held-out documents did). Examples from the development set:
   - `AmazonWebServices.pdf`: charges are listed under service headings with no table header, so 0 of 4 items are found.
   - `free_fiber.pdf` (French telecom bill): number, date, total, subtotal and currency are correct, but its charges sit in a summary block with no recognizable item header, so it returns `NO_ROWS`. invoice2data lists no line items for this file either, so the benchmark does not count it as a miss, but you get no line items from it.
 - Bank statements: the column-aware reader is tested on 20 synthetic English, Russian and Kazakh statements generated by the author (433/433 rows correct). It has not been measured on real bank PDFs, which differ a lot between banks; a statement whose header it does not recognise falls back to an older line reader and is flagged `NEEDS_REVIEW` or `NO_ROWS` when the balances do not chain.

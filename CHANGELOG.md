@@ -8,6 +8,8 @@
 - Synthetic statement fixtures and tests in `tests/statements/` (self-generated, MIT). On the 20 synthetic statements: 0.2.0 read 82/433 rows correctly (2 fully correct documents), 0.3.0 reads 433/433 (20 fully correct). These are development data.
 - `tests/test_no_header.py`: an `xfail(strict=True)` regression test for invoices with no table header (AWS sample), so the gap is measured and flips when fixed.
 
+- `HELDOUT.md`, `heldout/manifest.json`, `heldout/fetch.py`, `scripts/benchmark_heldout.py`: a held-out benchmark of 143 public invoices the parser was never tuned on (ZUGFeRD corpus, Azure-Samples, a Russian synthetic test split). Result for 0.3.0: 4 fully correct documents, 51.7% of fields, line items correct on 12.9% of documents with items; the README now quotes only this number.
+
 ### Changed
 - Statement parsing uses layout text first and the older plain-text line reader as a fallback.
 

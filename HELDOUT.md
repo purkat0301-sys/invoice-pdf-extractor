@@ -1,0 +1,75 @@
+# Held-out benchmark
+
+This is the only accuracy measurement in this repository that was not used for development. The numbers in the README come from here.
+
+## Rules
+
+1. The documents and their ground truth were fixed first (SHA256 manifest), before any version of the extractor was run on them.
+2. After the manifest was frozen nothing in `invoice.py`, `numbers.py` or the document classifier was changed. The extractor that was scored is commit `a76ffcd` (v0.3.0).
+3. Only clearly licensed documents are in the headline numbers. Documents with an unclear licence were scored privately and are not listed or published here.
+4. Failures are reported as they are. If a later change improves a number, it must be re-measured on a new set; this one is now spent.
+
+Frozen on 2026-11-29 (Asia/Shanghai, UTC+8). SHA256 of [heldout/manifest.json](heldout/manifest.json) (the 143 published entries): `a640cb4750b246d2ccaa8d9f837c952e58d69e62d698e1b9aabb0daf7eb02e8b`. The full manifest before the 2 private entries were removed had SHA256 `ebeb3b3375e8455ae5d21c7d38ab9920169922c92c60df496e55188f08c70b59`.
+
+## What is in the set
+
+| Group | Docs | Source (pinned revision) | Licence | Ground truth |
+|---|---|---|---|---|
+| ZUGFeRD v2 and Factur-X examples | 78 | [ZUGFeRD/corpus](https://github.com/ZUGFeRD/corpus) `02d4b56`, every PDF under `ZUGFeRDv2/correct/` | Apache-2.0 | XML embedded in each PDF |
+| ZUGFeRD v1 | 19 | same repo, `ZUGFeRDv1/correct/` | Apache-2.0 | embedded XML |
+| Factur-X / XRechnung | 26 | same repo, `XML-Rechnung/FX/` | Apache-2.0 | embedded XML |
+| Contoso "Project Statement" | 7 | [Azure-Samples/document-intelligence-code-samples](https://github.com/Azure-Samples/document-intelligence-code-samples) `66364dd`, `Invoice_1` to `Invoice_7` | MIT | read from the printed page |
+| Contoso INV-100 variants | 3 | same repo, `Data/invoice/` | MIT | read from the printed page |
+| Russian synthetic invoices | 10 | [necrasov-ilya/ru-invoice-extraction-benchmark](https://huggingface.co/datasets/necrasov-ilya/ru-invoice-extraction-benchmark) test split `097b4b1` | Apache-2.0 | the dataset's own labels |
+
+Selection rule for the ZUGFeRD part, written before running: every PDF in a `correct` folder plus the `XML-Rechnung/FX` folder, minus 2 files whose embedded XML is UBL and not CII. The `fail` folders were left out. Nothing was chosen by looking at extractor output. Each entry in the manifest has its source URL, licence and SHA256, and `heldout/fetch.py` re-downloads everything and verifies the hashes.
+
+Ground truth fields: invoice number, date, currency, total, subtotal, number of line items and the amount of every line item. Conventions fixed in advance: for the Contoso INV-100 PDFs the total is the line labelled TOTAL (110.00), not TOTAL DUE with the previous balance (610.00); documents whose embedded XML has no line items (the MINIMUM and BASIC-WL profiles) are not scored on lines.
+
+Caveats that make the set easier or harder than real life:
+
+- A handful of vendor templates repeat many times in the ZUGFeRD samples, so 143 documents are far fewer than 143 independent layouts. Several are multi-page: a human-readable overview page followed by an invoice page.
+- Most documents are German or French. There are no real Russian or Kazakh PDFs: none with a clear licence could be found. The 10 Russian documents are generic plain-text invoices rendered to PDF by [heldout/fetch.py](heldout/fetch.py), so they test the Russian labels and number formats but not real Russian layouts.
+- Credit notes are included. The XML stores their amounts as positive numbers while the page may show them as negative; 13 amounts differ only by that sign and are counted as wrong.
+- Ground truth from the XML is not guaranteed to match the printed page. A separate check that searches the PDF text for each label value found them all for most documents; the rest are mostly Russian dates spelled out in words, which that check cannot match, plus a few ZUGFeRD files whose printed page differs from their XML.
+- No scanned PDFs: the tool does not do OCR.
+
+## Result for v0.3.0
+
+```
+python heldout/fetch.py
+python scripts/benchmark_heldout.py
+```
+
+| | |
+|---|---|
+| Documents | 143 |
+| Fully correct documents (every scored field, item count and item amounts) | 4 (2.8%) |
+| Field accuracy (number, date, currency, total, subtotal) | 369 / 714 (51.7%) |
+| Line items correct (count and all amounts), documents with items in the ground truth | 17 / 132 (12.9%) |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` | 7 / 33 / 103 |
+| Documents `ok` but wrong | 7 |
+
+| Group | Docs | Fully correct | Fields correct | `ok` | `NEEDS_REVIEW` | `NO_ROWS` |
+|---|---|---|---|---|---|---|
+| ZUGFeRD v2 | 78 | 4 | 186 / 390 (48%) | 0 | 30 | 48 |
+| ZUGFeRD v1 | 19 | 0 | 53 / 94 (56%) | 0 | 0 | 19 |
+| Factur-X / XRechnung | 26 | 0 | 54 / 130 (42%) | 0 | 0 | 26 |
+| Contoso Project Statement | 7 | 0 | 26 / 35 (74%) | 7 | 0 | 0 |
+| Contoso INV-100 | 3 | 0 | 12 / 15 (80%) | 0 | 3 | 0 |
+| Russian synthetic | 10 | 0 | 38 / 50 (76%) | 0 | 0 | 10 |
+
+## What went wrong
+
+Counted over the 143 documents:
+
+- **No line items found: 103 documents (`NO_ROWS`).** 83 of the 93 ZUGFeRD / Factur-X documents in that group contain a header-like line (found by a plain text search), so the parser sees a header and still does not map it. In the example inspected (`EN16931_Einfach.pdf`) the header reads `Beschreibung / Nettopreis / Menge / Steuersatz / Nettobetrag` over two lines, and German compound column names such as "Nettopreis" and "Nettobetrag" are not in the header keyword list. This was looked at for one file only; the other 82 were not analysed one by one. Of the Russian documents, two were inspected: one lists items as numbered lines, the other as `|`-separated rows with no multi-space column gaps; neither gives the column reader anything to work with.
+- **Invoice number empty on 68 documents.** Examples: "Receipt # No." on the Contoso statements, "Номер:" and "СЧЕТ № ..." on the Russian documents, "Rechnungsnummer" printed on a different line from its value on several ZUGFeRD layouts.
+- **Total empty on 56 documents and subtotal empty on 49.** Several ZUGFeRD layouts print totals in a summary box the labelled-field finder does not reach; some of those documents also return a wrong number there (for example a subtotal taken from an unrelated figure).
+- **Contoso INV-100: total 610.00 instead of 110.00 on all 3.** The parser prefers the "amount due" line; under the stated convention that is wrong, although many accountants would call 610.00 the amount to pay.
+- **Credit notes: sign mismatch on 13 amounts.**
+- **7 documents reported `ok` while wrong** (the Contoso statements: invoice number missing, 2 also with the wrong date). The status check does not look at the invoice number or the date.
+
+## Reading this honestly
+
+This set is hard for a template-free, header-driven parser, and the parser was written against a different, English-heavy set. On the 11 development invoices it passes 10 of 11; on this set it is 4 of 143. Treat the second number as the realistic one for unfamiliar documents, and expect to review most outputs by hand. What does hold up: the tool does not call a document `ok` when it found no rows, and 136 of 143 documents were not reported as `ok`.
