@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 - 2026-11-29
+
+### Changed
+- Fail-closed status: an invoice is `ok` only when the invoice number and a labelled, plausible date were found, and the lines, subtotal, VAT and total agree. Ambiguous slash dates (04/05/2024) are resolved from other dates on the page or flagged. Implausible VAT, and a subtotal that differs from the total with no VAT, are flagged. On the first held-out set (now a dev/regression set), "ok but wrong" went from 7 to 3. All 3 match the printed page; their embedded XML disagrees with it.
+- Line-item tables stop at VAT breakdowns, document totals and payment blocks, so tax-summary rows are no longer read as items.
+- Dates in amount columns and table header lines are no longer read as amounts.
+
+### Added
+- German compound column headers (Nettopreis, Nettobetrag, Einzelpreis, Gesamtpreis, Menge, Stück, ...) and more header aliases in English, German, French, Dutch, Russian and Kazakh.
+- Invoice-number layouts: "Handelsrechnung (380) Nr.", "Rechnungskorrektur (384) Nr.", "Receipt # No.", Russian "Номер" / "№ счёта", French "Numéro de facture" / "Avoir n°". A reference to the original invoice ("Ursprungsbeleg-Nr") is not used.
+- Invoice total vs amount due: `total` is the grand total; `amount_due` is reported separately when it differs (Zahlbetrag, Total due, A payer, К оплате).
+- Credit notes (Credit note, Gutschrift, Avoir, Creditnota): amounts are reported as positive numbers and `document_kind` is `credit_note`. Correction invoices keep the printed sign.
+- `document_kind` and `amount_due` columns in `documents.csv` / `results.xlsx`.
+- Fresh held-out set v2 (`heldout2/`, 23 documents, frozen before these changes): 76.5% field accuracy, 2 of 23 fully correct; see HELDOUT.md. `scripts/benchmark_heldout.py --set heldout2`.
+- Tests: `test_fail_closed.py`, `test_headers_multilang.py`, `test_totals_due.py`, `test_credit_note.py`.
+
 ## 0.3.0 - 2026-11-29
 
 ### Added

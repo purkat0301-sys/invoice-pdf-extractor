@@ -12,8 +12,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 DOC_COLS = [
-    "source", "doc_type", "status", "pages", "invoice_no", "invoice_date", "seller", "buyer",
-    "account_holder", "account", "currency", "subtotal", "vat", "total",
+    "source", "doc_type", "document_kind", "status", "pages", "invoice_no", "invoice_date", "seller", "buyer",
+    "account_holder", "account", "currency", "subtotal", "vat", "total", "amount_due",
     "opening_balance", "closing_balance", "validation_ok", "validation_issues", "error",
 ]
 INV_COLS = ["source", "description", "qty", "unit_price", "amount", "included", "ok"]

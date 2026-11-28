@@ -3,6 +3,12 @@
     python heldout/fetch.py            # download the documents once
     python scripts/benchmark_heldout.py [--json results.json]
 
+    python heldout2/fetch.py           # fresh held-out set v2 (frozen 2026-11-29)
+    python scripts/benchmark_heldout.py --set heldout2 [--json results.json]
+
+The first set ("heldout", 143 documents) was used for development from v0.4.0 on and is now a
+regression set; the current held-out number comes from "heldout2".
+
 Read-only with respect to the manifest. Nothing here was used to tune the parser.
 """
 import collections, json, re, sys, time
@@ -11,8 +17,11 @@ from pathlib import Path
 from invoice_pdf_extractor import extract_path
 
 ROOT = Path(__file__).resolve().parent.parent
-manifest = ROOT / "heldout" / "manifest.json"
-files = ROOT / "heldout" / "files"
+SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout"
+if SET not in ("heldout", "heldout2"):
+    sys.exit("--set must be heldout or heldout2")
+manifest = ROOT / SET / "manifest.json"
+files = ROOT / SET / "files"
 out = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
 engine = "cli"
 with_local = False

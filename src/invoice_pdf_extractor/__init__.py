@@ -1,6 +1,6 @@
 """Lite local extractor for text-layer invoice and bank-statement PDFs."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .extract import extract_path, extract_bytes, ExtractError
 

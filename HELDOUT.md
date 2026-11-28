@@ -73,3 +73,41 @@ Counted over the 143 documents:
 ## Reading this honestly
 
 This set is hard for a template-free, header-driven parser, and the parser was written against a different, English-heavy set. On the 11 development invoices it passes 10 of 11; on this set it is 4 of 143. Treat the second number as the realistic one for unfamiliar documents, and expect to review most outputs by hand. What does hold up: the tool does not call a document `ok` when it found no rows, and 136 of 143 documents were not reported as `ok`.
+
+## Fresh held-out set v2 (frozen 2026-11-29, scored on v0.4.0)
+
+After v0.3.0 the failures on the first set were analysed and used for development, so that set is now a regression set. A new set was frozen **before** any v0.4.0 code change, and none of its files were opened while the parser was being changed.
+
+- **Selection (scripted, `heldout2/manifest.json` records the rules):** every PDF in four public repositories at pinned commits: [ZUGFeRD/mustangproject](https://github.com/ZUGFeRD/mustangproject) (Apache-2.0), [horstoeko/zugferd](https://github.com/horstoeko/zugferd) (MIT), [stephanstapel/ZUGFeRD-csharp](https://github.com/stephanstapel/ZUGFeRD-csharp) (Apache-2.0) and [easybill/zugferd-php](https://github.com/easybill/zugferd-php) (MIT). Kept only documents with an embedded invoice XML and a text layer. Dropped any file with the same SHA256 as the first set or the development set, any seller already in the first set, and any file whose PDF producer and creator match the first set. Duplicates (same seller, number and total) were removed and each seller is capped at 4 documents.
+- **Result:** 23 documents from 13 sellers (mustangproject 20, horstoeko 2, ZUGFeRD-csharp 1; type codes 380 x18, 384 x1, 875 x3, 877 x1). Each entry has its source URL, licence and SHA256. Manifest SHA256: `f468518caeced68013fae7e273c28a99ee99101f65632ecb3d58aa67fa8b2e17`.
+- **Ground truth:** the embedded CII XML. The total is the grand total, not the amount due. Credit notes count as positive amounts. Documents without XML line items are not scored on lines.
+- **Limits:** small, German only, all from the ZUGFeRD family.
+
+```
+python heldout2/fetch.py
+python scripts/benchmark_heldout.py --set heldout2
+```
+
+| v0.4.0 on held-out v2 | CLI |
+|---|---|
+| Documents | 23 |
+| Fully correct documents | 2 (8.7%) |
+| Field accuracy (number, date, currency, total, subtotal) | 88 / 115 (76.5%) |
+| Invoice number / date / currency / total / subtotal | 21 / 3 / 23 / 19 / 22 (of 23) |
+| Line items correct (count and all amounts) | 10 / 22 (45.5%) |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` | 3 / 19 / 1 |
+| Documents `ok` but wrong | 2 (wrong invoice date) |
+
+The date was wrong on 20 of 23 documents. That is the main weakness this set shows. The failing documents were not inspected, so the set stays usable for one more honest measurement.
+
+## v0.4.0 on the first set (development / regression, not a claim)
+
+| | v0.3.0 | v0.4.0 |
+|---|---|---|
+| Fully correct documents | 4 / 143 | 34 / 143 |
+| Field accuracy | 369 / 714 (51.7%) | 551 / 714 (77.2%) |
+| Line items correct | 17 / 132 | 84 / 132 |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` | 7 / 33 / 103 | 10 / 100 / 33 |
+| `ok` but wrong vs the XML | 7 | 3 |
+
+The 3 remaining v0.4.0 cases are Mustang sample invoices (RE-20150613/503, RE-20151008/504 and its "new" copy). In each, the extracted values match the printed page, but the embedded XML has different totals, or a different date and no currency. Measured against the printed page, no document was `ok` while wrong. These numbers come from a set the v0.4.0 changes were built against, so they overstate accuracy.

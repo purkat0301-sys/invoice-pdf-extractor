@@ -32,54 +32,91 @@ INVOICE_HINTS = re.compile(
 
 # --- column keywords for the line-item table header --------------------------------------
 _COLS = [
-    ("amount", r"line\s*total|total|amount|bedrag|zeilenbetrag|betrag|montant|сумма|"
-               r"prijs\s+incl\.?(?:\s*btw)?|price\s+incl\.?|сомасы"),
-    ("price", r"unit\s*price|price|prijs(?:\s+per\s+stuk)?|vk-preis|preis|rate|p\.\s*u\.(?:\s*ht)?|"
-              r"prix(?:\s+unitaire)?|цена|тариф|бағасы"),
-    ("qty", r"qty|quantity|aantal|hoeveelheid|menge|anzahl|nombre|qt[ée]|quantit[ée]|"
+    # longest aliases first inside each group; German compounds are listed in full because
+    # "Nettobetrag" does not contain the word "betrag" at a word boundary
+    ("amount", r"line\s*total|line\s*amount|ext(?:ended|\.)?\s*(?:price|amount)|total\s+(?:ht|net|ttc)|"
+               r"nettobetrag|bruttobetrag|gesamtbetrag|gesamtpreis|gesamt|positionsbetrag|positionssumme|"
+               r"zeilenbetrag|zeilensumme|betrag(?:\s+(?:netto|brutto|eur|€))?|summe|"
+               r"montant(?:\s+(?:ht|ttc|total))?|prix\s+total(?:\s+ht)?|total|amount|"
+               r"bedrag(?:\s+(?:excl|incl)\.?)?|totaal|prijs\s+incl\.?(?:\s*btw)?|price\s+incl\.?|"
+               r"сумма(?:\s+(?:с|без)\s+ндс)?|стоимость|сомасы|құны"),
+    ("price", r"unit\s*price|price\s+per\s+unit|price|nettopreis|einzelpreis|st[üu]ckpreis|e-?preis|"
+              r"preis(?:\s*(?:/|pro|je)\s*(?:einheit|stk\.?|st[üu]ck))?|vk-preis|"
+              r"prix\s+unitaire(?:\s+ht)?|prix(?:\s+u\.?)?|p\.\s*u\.(?:\s*ht)?|pu\s+ht|"
+              r"prijs(?:\s+per\s+(?:stuk|eenheid))?|stuksprijs|eenheidsprijs|rate|"
+              r"цена(?:\s+за\s+ед\.?(?:иницу)?)?|тариф|бағасы"),
+    ("qty", r"qty|quantity|aantal|hoeveelheid|menge|anzahl|st[üu]ck|stk\.?|nombre|qt[ée]|quantit[ée]|"
             r"кол-?во|количество|саны|units?|nights?|hours?"),
-    ("desc", r"description|omschrijving|beschreibung|bezeichnung|d[ée]signation|libell[ée]|"
-             r"artikel|article|product|item|service|title|наименование|описание|товар|атауы"),
-    ("other", r"tax(?:\(%\))?|taxes|vat|btw|mwst|tva|ндс|disc\.?\s*%?|discount|rabatt\s*%?|korting|"
-              r"pos\.?|no\.|sku|code|unit|ед\.?\s*изм\.?|өлш\.?|%"),
+    ("desc", r"description|omschrijving|artikelbeschreibung|leistungsbeschreibung|beschreibung|"
+             r"bezeichnung|artikelbezeichnung|leistung|d[ée]signation|libell[ée]|"
+             r"artikel|article|product|produkt|item|service|title|"
+             r"наименование(?:\s+товара)?|описание|товары?(?:\s*\(работы,\s*услуги\))?|атауы"),
+    ("other", r"tax(?:\(%\))?|taxes|vat(?:\s*%)?|btw(?:\s*%)?|mwst\.?(?:\s*%)?|ust\.?(?:\s*%)?|"
+              r"steuersatz|steuer|tva(?:\s*%)?|taux|ндс|ққс|disc\.?\s*%?|discount|rabatt\s*%?|korting|"
+              r"pos\.?|position|nr\.?|no\.|sku|code|unit|einheit|me|art\.?-?nr\.?|r[ée]f\.?|"
+              r"ед\.?\s*изм\.?|өлш\.?|%"),
 ]
 _COL_RE = re.compile("|".join(f"(?P<{k}>\\b(?:{v})(?![\\w]))" for k, v in _COLS), re.IGNORECASE)
 
 # --- labels ------------------------------------------------------------------------------
 _INV_NO_LABELS = [
     r"invoice\s*(?:no\.?|number|num\.?|nr\.?|#|id)",
+    r"(?:rechnung\w*|gutschrift|invoice|facture|avoir|factuur|creditnota|credit\s+note)\s*\(\d{3}\)\s*(?:nr|no|n[°º])\.?",
+    r"(?:rechnungs|gutschrifts|(?<!ursprungs)(?<!ursprungs-)beleg)-?\s*(?:nummer|nr\.?)|gutschrift\s*(?:nr\.?|nummer)",
+    r"num[ée]ro\s+de\s+(?:la\s+)?(?:facture|l.avoir)|avoir\s*n[°ºo]\.?|credit\s*note\s*(?:no\.?|number|#)",
+    r"(?<![\w])номер(?:\s+сч[её]та)?(?=\s*[:№])|№\s*сч[её]та",
     r"factuur\s*(?:nummer|nr\.?|no\.?)|factuurnummer|factuurnr\.?",
     r"rechnungs\s*(?:nummer|nr\.?)|rechnung\s*(?:nr\.?|nummer)",
     r"facture\s*n[°ºo]\.?|n[°ºo]\s*(?:de\s*)?facture",
     r"сч[её]т(?:-фактура)?(?:\s+на\s+оплату)?\s*№|инвойс\s*№|шот-фактура\s*№|(?:төлем\s+)?шоты?\s*№",
     r"bill\s*(?:no\.?|number)|receipt\s*(?:no\.?|number|#)|document\s*(?:no\.?|number)",
-    r"\b(?:factuur|invoice|rechnung|facture)\b(?!\s*(?:datum|date|totaal|total|adres|address|amount|bedrag|betrag))",
+    r"\b(?:factuur|invoice|rechnung|facture|gutschrift|avoir)\b(?!\s*(?:datum|date|totaal|total|adres|address|amount|bedrag|betrag))",
     r"booking\s*id|order\s*(?:no\.?|number|id)",
+    r"(?<![\w.\-])(?:nr|no|n[°º])\.(?=\s*[A-Za-z]*\d)",
     r"^\s*#",
 ]
 _DATE_LABELS = [
-    r"(?<=\d)\s+du(?=\s+\d{1,2}\s)|invoice\s*date|date\s*of\s*invoice|factuur\s*datum|factuurdatum|rechnungsdatum|"
+    r"(?<=\d)\s+(?:du|vom|от|dated)(?=\s+\d{1,2}[\s.])|invoice\s*date|belegdatum|ausstellungsdatum|"
+    r"date\s+d.[ée]mission|date\s+de\s+facturation|дата\s+(?:составления|выставления)|"
+    r"(?:gutschrifts?|credit\s+note)\s*-?datum|date\s*of\s*invoice|factuur\s*datum|factuurdatum|rechnungsdatum|"
     r"date\s*de\s*(?:la\s*)?facture|bill\s*date|дата\s*сч[её]та",
     r"(?<!due )(?<!order )(?<!delivery )(?<!ship )\b(?:date|datum|дата)\b(?!\s*(?:limite|d.[ée]ch[ée]ance|of\s+(?:birth|delivery)))",
 ]
 _SUBTOTAL = re.compile(
-    r"\b(sub-?\s?total|total\s+ht|montant\s+(?:eur\s+)?ht|total\s+(?:excl\.?|excluding|before\s+tax|net)|"
+    r"\b(sub-?\s?tota?al|total\s+ht|montant\s+(?:eur\s+)?ht|total\s+(?:excl\.?|excluding|before\s+tax|net)|"
     r"exclusief\s+btw|excl\.?\s+btw|totaal\s+excl\.?|netto(?:betrag)?|nettosumme|zwischensumme|"
-    r"untaxed|сумма\s+без\s+ндс|итого\s+без\s+ндс|барлығы\s+ққс-сыз)(?!\w)",
+    r"untaxed|(?:rechnungs|gesamt)?summe\s+(?:ohne|exkl\.?|excl\.?)\s+(?:ust|mwst)\.?|summe\s+netto|"
+    r"gesamtbetrag\s+netto|total\s+hors\s+taxes?|total\s+excl\.?\s+(?:vat|tax)|"
+    r"сумма\s+без\s+ндс|итого\s+без\s+ндс|барлығы\s+ққс-сыз)(?!\w)",
     re.IGNORECASE,
 )
-_TOTAL_STRONG = re.compile(
-    r"\b(grand\s+total|total\s+amount\s+due|amount\s+due|total\s+due|balance\s+due|invoice\s+total|"
-    r"total\s+to\s+pay|factuur\s*totaal|te\s+betalen|total\s+ttc|montant\s+ttc|somme\s+[àa]\s+payer|"
-    r"net\s+[àa]\s+payer|rechnungsbetrag|gesamtbetrag|endbetrag|итого\s+к\s+оплате|всего\s+к\s+оплате|"
-    r"барлығы\s+төлеуге)\b",
+# invoice total (this invoice, VAT included)
+_TOTAL_INVOICE = re.compile(
+    r"\b(grand\s+total|invoice\s+total|total\s+(?:incl\.?|including)\s+(?:vat|tax)|total\s+amount(?!\s+due)|"
+    r"factuur\s*totaal|totaal\s+incl\.?(?:\s+btw)?|total\s+ttc|montant\s+ttc|montant\s+total(?:\s+ttc)?|"
+    r"total\s+g[ée]n[ée]ral|rechnungsbetrag|gesamtbetrag(?!\s+(?:der|netto))|bruttobetrag|endbetrag|"
+    r"(?:rechnungs|gesamt)?summe\s+(?:inkl\.?|mit|incl\.?)\s+(?:ust|mwst)\.?|(?:rechnungs|gesamt)summe\s+brutto|"
+    r"gesamtsumme|summe\s+brutto|brutto(?:summe)?|итого\s+с\s+ндс|всего\s+с\s+ндс)\b",
+    re.IGNORECASE,
+)
+# amount to pay (may include previous balance, prepayments or deductions)
+_TOTAL_DUE = re.compile(
+    r"\b(total\s+amount\s+due|amount\s+due|total\s+due|balance\s+due|amount\s+payable|total\s+to\s+pay|"
+    r"te\s+betalen|somme\s+[àa]\s+payer|net\s+[àa]\s+payer|reste\s+[àa]\s+payer|zahlbetrag|zu\s+zahlen(?:der\s+betrag)?|"
+    r"f[äa]lliger\s+betrag|итого\s+к\s+оплате|всего\s+к\s+оплате|к\s+оплате|барлығы\s+төлеуге|төлеуге)\b",
+    re.IGNORECASE,
+)
+_TOTAL_STRONG = re.compile(f"{_TOTAL_INVOICE.pattern}|{_TOTAL_DUE.pattern}", re.IGNORECASE)
+_CREDIT_NOTE = re.compile(
+    r"\b(credit\s*note|credit\s*memo|gutschrift|avoir|facture\s+d.avoir|"
+    r"creditnota|creditfactuur|кредит-?нота)\b",
     re.IGNORECASE,
 )
 _TOTAL_WEAK = re.compile(r"\b(total|totaal|gesamt|summe|итого|всего|барлығы)\b", re.IGNORECASE)
 _VAT = re.compile(r"\b(vat|tax|btw|mwst|ust|tva|gst|ндс|qqs|ққс)(?!\w)(?!-)", re.IGNORECASE)
 _VAT_NOT = re.compile(
     r"(excl|incl|exclusief|inclusief|number|nummer|n[°o]|id\b|reg|code|tin\b|registration|"
-    r"invoice|identification|ohne|zone)", re.IGNORECASE)
+    r"invoice|identification|ohne|zone|итого|всего|барлығы|\bс\s+ндс|без\s+ндс|к\s+оплате)", re.IGNORECASE)
 _ANY_TOTAL = re.compile(f"{_SUBTOTAL.pattern}|{_TOTAL_STRONG.pattern}|{_TOTAL_WEAK.pattern}", re.IGNORECASE)
 
 PARTY = re.compile(
@@ -133,6 +170,8 @@ def _find_labelled(lines: list[str], labels: list[str], accept) -> Optional[str]
             for m in rx.finditer(line):
                 rest = line[m.end():]
                 rest = re.sub(r"^[\s:.#№]*", "", rest)
+                # "Receipt # No.: 2468", "Rechnung Nr. 17": skip a second number word after the label
+                rest = re.sub(r"^(?:no|nr|number|num|nummer|n[°º])\b\.?[\s:.#№]*", "", rest, flags=re.IGNORECASE)
                 value = accept(rest[:60]) if rest else None
                 if value:
                     return value
@@ -151,7 +190,7 @@ def _accept_invoice_no(text: str) -> Optional[str]:
     tok = tokens[0].strip(".,;:")
     if parse_date(tok):
         return None
-    if len(tok) >= 3 and re.search(r"\d", tok) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-/.]*", tok):
+    if len(tok) >= 3 and re.search(r"\d", tok) and re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9_\-/.]*", tok):
         return tok
     return None
 
@@ -174,7 +213,7 @@ def _number_after(line: str, m: re.Match) -> Optional[float]:
                     in_cell = parse_number(tok)
                     break
             continue
-        if _PERCENT.match(txt):
+        if _PERCENT.match(txt) or re.fullmatch(r"\d{1,2}[./]\d{1,2}[./]\d{2,4}", txt.strip()):
             continue
         value = parse_number(txt)
         if value is not None:
@@ -186,6 +225,8 @@ def _number_after(line: str, m: re.Match) -> Optional[float]:
 def _labelled_amounts(lines: list[str], rx: re.Pattern, reject: Optional[re.Pattern] = None) -> list[float]:
     out = []
     for line in lines:
+        if _header_columns(line):
+            continue
         for m in rx.finditer(line):
             if reject is not None:
                 cell = next((t for s, e, t in _segments(line) if s <= m.start() < e), "")
@@ -269,6 +310,15 @@ def _is_numeric_cell(cell: str) -> bool:
         and not re.search(r"\d{4,}", cell))
 
 
+_TABLE_END = re.compile(
+    r"^\s*(umsatzsteuer|steuer)?aufschl[üu]sselung|^\s*belegsummen|^\s*positionssumme|^\s*(?:vat|tax)\s+(?:summary|breakdown|analysis)|"
+    r"^\s*r[ée]capitulatif|^\s*d[ée]tail\s+(?:de\s+la\s+)?tva|^\s*btw-?(?:specificatie|overzicht)|^\s*totaux|"
+    r"steuerbetrag|basisbetrag|tax\s+amount|taxable\s+amount|montant\s+tva|base\s+ht|btw-?bedrag|"
+    r"^\s*zahlungsbedingungen|^\s*payment\s+terms|^\s*bankverbindung|^\s*bank\s+details|^\s*iban\b",
+    re.IGNORECASE,
+)
+
+
 def _parse_items(lines: list[str]) -> list[dict]:
     items: list[dict] = []
     cols = None
@@ -282,6 +332,9 @@ def _parse_items(lines: list[str]) -> list[dict]:
             done = False
             continue
         if cols is None or done:
+            continue
+        if _TABLE_END.search(line.strip()):
+            done = True
             continue
         cells = _segments(line)
         text_cells = [c for c in cells if not _is_numeric_cell(c[2])]
@@ -349,11 +402,56 @@ def _line_ok(item: dict) -> Optional[bool]:
     return any(abs(round(c, 2) - round(a, 2)) <= 0.02 for c in candidates)
 
 
+_SLASH_DATE = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])")
+
+
+def _slash_order(text: str) -> Optional[str]:
+    """'dmy' or 'mdy' when another slash date on the page settles the order, else None."""
+    dmy = mdy = False
+    for a, b, _ in _SLASH_DATE.findall(text):
+        a, b = int(a), int(b)
+        if a > 12 >= b:
+            dmy = True
+        elif b > 12 >= a:
+            mdy = True
+    if dmy == mdy:
+        return None
+    return "dmy" if dmy else "mdy"
+
+
+def _resolve_slash_date(text: str, iso: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """Fix or flag a day/month-ambiguous slash date such as 9/10/2020. Returns (date, issue)."""
+    if not iso:
+        return iso, None
+    y, mo, d = (int(x) for x in iso.split("-"))
+    if d > 12 or mo > 12 or d == mo:
+        return iso, None
+    if not re.search(rf"(?<![\d/])0?{d}/0?{mo}/{y}(?![\d/])", text):
+        return iso, None  # not written as a slash date (dots and ISO dates are unambiguous by convention)
+    order = _slash_order(text)
+    if order == "mdy":
+        return f"{y:04d}-{d:02d}-{mo:02d}", None
+    if order == "dmy":
+        return iso, None
+    return iso, f"invoice date {d}/{mo}/{y} could be day-first or month-first; check it"
+
+
 def parse_invoice(text: str) -> dict:
     lines = [ln.rstrip() for ln in text.splitlines()]
 
     invoice_no = _find_labelled(lines, _INV_NO_LABELS, _accept_invoice_no)
-    invoice_date = _find_labelled(lines, _DATE_LABELS, _accept_date) or parse_date(text)
+    invoice_date = _find_labelled(lines, _DATE_LABELS, _accept_date)
+    date_labelled = invoice_date is not None
+    if not date_labelled and invoice_no:
+        for ln in lines:
+            if invoice_no in ln:
+                d = parse_date(ln)
+                if d:
+                    invoice_date, date_labelled = d, True
+                    break
+    invoice_date, date_issue = _resolve_slash_date(text, invoice_date)
+    if invoice_date is None:
+        invoice_date = parse_date(text)
 
     seller = buyer = None
     for ln in lines:
@@ -366,15 +464,25 @@ def parse_invoice(text: str) -> dict:
         else:
             buyer = buyer or value
 
-    strong = _labelled_amounts(lines, _TOTAL_STRONG)
+    inv_totals = _labelled_amounts(lines, _TOTAL_INVOICE)
+    due_totals = _labelled_amounts(lines, _TOTAL_DUE)
+    strong = inv_totals or due_totals
     subs = _labelled_amounts(lines, _SUBTOTAL)
     vats = _labelled_amounts(lines, _VAT, reject=_VAT_NOT)
     weak = _labelled_amounts(lines, re.compile(
-        r"(?<!sub)(?<!sub-)(?<!sub )\b(total|totaal|gesamt|summe|итого|всего)\b(?!\s+(?:ht|excl|before|net)\b)",
+        r"(?<!sub)(?<!sub-)(?<!sub )\b(total|totaal|gesamt|summe|итого|всего)\b(?!\s+(?:ht|excl|before|net|ohne|netto|der|hors)\b)",
         re.IGNORECASE))
     total = strong[-1] if strong else (weak[-1] if weak else None)
     subtotal = subs[-1] if subs else None
     vat = vats[-1] if vats else None
+    amount_due = due_totals[-1] if due_totals else None
+    # TOTAL DUE vs invoice total: when the amount to pay differs from a total that subtotal + VAT
+    # explains (previous balance, prepayment), the invoice total is the one that adds up
+    if total is not None and subtotal is not None and vat is not None and abs(subtotal + vat - total) > 0.011:
+        for cand in reversed(inv_totals + weak):
+            if abs(subtotal + vat - cand) <= 0.011:
+                total = cand
+                break
 
     trip = [t for t in _triplets(lines) if total is not None and abs(t[2] - total) <= 0.011]
     if trip:
@@ -390,6 +498,22 @@ def parse_invoice(text: str) -> dict:
         subtotal = total
 
     items = _parse_items(lines)
+
+    # credit notes: amounts are reported as positive magnitudes (EN 16931), flagged by document_kind
+    head = "\n".join(lines[:40])
+    is_credit = bool(_CREDIT_NOTE.search(head)) and not re.search(r"\bcredit\s*card\b", head, re.IGNORECASE)
+    if is_credit:
+        total = abs(total) if total is not None else None
+        subtotal = abs(subtotal) if subtotal is not None else None
+        vat = abs(vat) if vat is not None else None
+        amount_due = abs(amount_due) if amount_due is not None else None
+        if items and all((i["amount"] or 0) <= 0 for i in items):
+            for i in items:
+                i["amount"] = abs(i["amount"])
+                if i.get("unit_price") is not None:
+                    i["unit_price"] = abs(i["unit_price"])
+                if i.get("qty") is not None:
+                    i["qty"] = abs(i["qty"])
 
     issues = []
     for i, item in enumerate(items, 1):
@@ -410,6 +534,27 @@ def parse_invoice(text: str) -> dict:
             issues.append(f"subtotal + VAT ({round(subtotal + vat, 2)}) != total ({total})")
     if total is None:
         issues.append("total not found")
+    # fail closed: the key fields must be there before a document can be ok
+    if not invoice_no:
+        issues.append("invoice number not found")
+    if invoice_date is None:
+        issues.append("invoice date not found")
+    elif not date_labelled:
+        issues.append(f"invoice date {invoice_date} was not next to a date label; check it")
+    elif not ("1990-01-01" <= invoice_date <= "2100-12-31"):
+        issues.append(f"implausible invoice date {invoice_date}")
+    if date_issue:
+        issues.append(date_issue)
+    if vat is not None and total is not None and abs(total) > 0.011:
+        base = subtotal if subtotal is not None else total - vat
+        if abs(vat) > 0.011 and (abs(base) < 0.011 or abs(vat) > 0.3 * abs(base)):
+            issues.append(f"VAT ({vat}) is implausible for an untaxed amount of {round(base, 2)} (above 30%)")
+    if subtotal is not None and total is not None and vat is None and abs(subtotal - total) > 0.011:
+        issues.append(f"subtotal ({subtotal}) and total ({total}) differ but no VAT amount was found")
+    if items and total is not None and subtotal is None and vat is None:
+        lines_sum = round(sum(i["amount"] for i in items if not i.get("included")), 2)
+        if abs(lines_sum - total) > max(0.05, abs(total) * 0.001):
+            issues.append(f"sum of lines ({lines_sum}) does not match the total ({total}) and no subtotal / VAT explains it")
 
     if not items:
         status = STATUS_NO_ROWS
@@ -421,6 +566,7 @@ def parse_invoice(text: str) -> dict:
 
     return {
         "doc_type": "invoice",
+        "document_kind": "credit_note" if is_credit else "invoice",
         "status": status,
         "invoice_no": invoice_no,
         "invoice_date": invoice_date,
@@ -430,6 +576,7 @@ def parse_invoice(text: str) -> dict:
         "subtotal": subtotal,
         "vat": vat,
         "total": total,
+        "amount_due": amount_due if amount_due is not None and total is not None and abs(amount_due - total) > 0.011 else None,
         "lines": items,
         "validation_ok": status == STATUS_OK,
         "validation_issues": issues,
