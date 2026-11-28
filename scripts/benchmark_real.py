@@ -49,7 +49,9 @@ def score(pdf: Path) -> dict:
 
 
 def main() -> int:
-    results = [score(p) for p in sorted(REAL.glob("*.pdf"))]
+    names = [a for a in sys.argv[1:] if not a.startswith("-")]
+    pdfs = [REAL / (n if n.endswith(".pdf") else n + ".pdf") for n in names] or sorted(REAL.glob("*.pdf"))
+    results = [score(p) for p in pdfs]
     ok_f = sum(sum(r["checks"].values()) for r in results)
     all_f = sum(len(r["checks"]) for r in results)
     perfect = sum(all(r["checks"].values()) for r in results)

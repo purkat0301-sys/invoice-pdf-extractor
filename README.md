@@ -95,6 +95,15 @@ python scripts/benchmark_real.py
 
 Fields scored: document type, invoice number, date, total, subtotal, currency and number of line items (section headers and notes excluded), when invoice2data has a value for them. The remaining miss is the AWS invoice, whose charges are not in a table with a header row, so it returns `NO_ROWS`.
 
+The 8 files an independent reviewer picked from the same folder before this rework (AWS, Azure Interior, Flipkart, Netpresse, QualityHosting, Sammy Maystone, coolblue1, coolblue2), scored separately with the same rules:
+
+| Version | Fully correct invoices | Fields correct |
+|---|---|---|
+| 0.1.0 | 0 / 8 | 18 / 51 (35%) |
+| 0.2.0 | 7 / 8 | 50 / 51 (98%) |
+
+Reproduce with `python scripts/benchmark_real.py AmazonWebServices AzureInterior FlipkartInvoice NetpresseInvoice QualityHosting SammyMaystoneLinesTest coolblue1 coolblue2`. These 8 are a subset of the 11 above, so they are also part of the development set.
+
 **Read this number with care.** The 0.2.0 parser was developed while looking at these 11 files, so 99% is a development-set score, not a blind accuracy figure. Expect lower results on layouts that look different.
 
 ## Compared with invoice2data
@@ -126,7 +135,9 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 ## Limitations
 
 - **Reliable only on layouts similar to the samples** in `tests/real/` and `examples/`. Field and table detection is heuristic; check anything marked `NEEDS_REVIEW` or `NO_ROWS`.
-- Text-layer PDFs only. Line items need a table with a header row; lists without one (such as the AWS sample) return `NO_ROWS`.
+- Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS`. Two of the 11 real samples do this today:
+  - `AmazonWebServices.pdf`: charges are listed under service headings with no table header, so 0 of 4 items are found.
+  - `free_fiber.pdf` (French telecom bill): number, date, total, subtotal and currency are correct, but its charges sit in a summary block with no recognizable item header, so it returns `NO_ROWS`. invoice2data lists no line items for this file either, so the benchmark does not count it as a miss, but you get no line items from it.
 - Bank statements: the parser handles the English sample layout; Russian and Kazakh statement layouts are not parsed yet and return `NO_ROWS`.
 - Not on PyPI yet; install from GitHub.
 

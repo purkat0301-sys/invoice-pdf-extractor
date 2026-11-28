@@ -20,3 +20,4 @@ jobs:
       - run: python -m pytest -q
       - run: invoice-pdf extract examples/sample_invoice.pdf examples/sample_statement.pdf -o /tmp/out
       - run: python scripts/benchmark_real.py
+      - run: python scripts/benchmark_real.py AmazonWebServices AzureInterior FlipkartInvoice NetpresseInvoice QualityHosting SammyMaystoneLinesTest coolblue1 coolblue2
