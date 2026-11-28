@@ -19,9 +19,7 @@ class ExtractError(Exception):
 
 NO_TEXT_HINT = (
     "This PDF has little or no selectable text (likely a scan or photo). "
-    "The lite CLI only reads digital text-layer PDFs. "
-    "A hosted OCR/batch version is being published at https://apify.com/forgedatatools "
-    "(the Store listing is not public yet)."
+    "This tool only reads digital text-layer PDFs; run OCR first (for example ocrmypdf) and try again."
 )
 
 
