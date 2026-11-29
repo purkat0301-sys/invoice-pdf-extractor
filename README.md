@@ -165,7 +165,7 @@ See [ROADMAP.md](ROADMAP.md): multi-account statements, Xero / QuickBooks CSV ex
 
 - [recon-kit](https://github.com/purkat0301-sys/recon-kit): match the extracted bank lines to your invoices.
 - [csv-rescue](https://github.com/purkat0301-sys/csv-rescue): clean CSV exports with broken encodings, decimal commas and title rows.
-- Spreadsheet workbooks by the same author on Gumroad: [Invoice & Payment Reconciliation Workbook](https://purkat.gumroad.com/l/bxrtlz) · [Landed Cost & Profit Calculator for Importers](https://purkat.gumroad.com/l/hcboye) · [Small Shop Inventory & Reorder Tracker](https://purkat.gumroad.com/l/gdtqrm)
+- Spreadsheet workbooks by the same author on Gumroad: [Invoice & Payment Reconciliation Workbook](https://purkat.gumroad.com/l/bxrtlz) · [Landed Cost & Profit Calculator for Importers](https://purkat.gumroad.com/l/hcboye) · [Small Shop Inventory & Reorder Tracker](https://purkat.gumroad.com/l/gdtqrm). Built and tested in LibreOffice; not yet opened in real Excel or Google Sheets.
 
 ## Contributing
 
