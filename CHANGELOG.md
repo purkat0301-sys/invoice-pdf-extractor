@@ -4,6 +4,7 @@
 
 ### Changed
 - CI: GitHub Actions are pinned to commit SHAs, and third-party Python packages are installed with `constraints-ci.txt` (exact versions, regenerated with `uv pip compile`). No code change.
+- Held-out v4 headline is now 68 / 80 fields (85.0%) on the 16 documents with independent labels only (the 4 Spanish and Italian and 3 Dutch and French self-labelled synthetics are excluded, per HELDOUT.md rule 5). 85.0% is higher than the previous 19-document figure of 81.1% only because the 3 failing Dutch and French documents were removed. On all 23 documents only 5 reach status `ok`. Seller and buyer extraction is marked experimental.
 
 ## 0.6.0 - 2026-11-29
 

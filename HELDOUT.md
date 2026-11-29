@@ -164,22 +164,23 @@ Manifest: [`heldout4/manifest.json`](heldout4/manifest.json), SHA256 `cd74a00d0a
 - **Group A, 9 public samples** with an embedded CII or UBL XML as ground truth, from 6 GitHub repositories that were never used before: Affliq/en16931 (4), Docentric/docentric-e-invoice-validator, audrenbdb/facturx, ipax77/BeInX, kutec-na/xrechnung, phax/phorm (1 each). Every repository scanned for v3, the v2 sources and ZUGFeRD/corpus (source of the first set) are excluded, as are files, sellers and PDF generators seen in the first set, v2, v3 or the dev files.
 - **Group B, 14 synthetic invoices** rendered with three Typst Universe templates that were never used before: invoice-maker 1.1.0 (ISC; en, de, es, it), ledger-rail 0.1.0 (MIT AND MIT-0; en, nl, fr) and rubrol-invoice 0.1.0 (Apache-2.0; en). Ground truth is the input data. InvoiceGenerator, the v3 synthetic layout, is not used.
 - Caveats, known before scoring: the Spanish, Italian, Dutch and French labels in group B were written by the set builder through the templates' translation hooks, and the builder read the template source. There are still no Russian or Kazakh invoices.
-- **Headline (clean) result: v0.6.0 scores 77 / 95 fields (81.1%) on the 19 documents without the 4 Spanish and Italian synthetic ones whose labels the set builder wrote** (rule 5 above). Clean subset = every document of the manifest except the files whose manifest group is `B:invoice-maker-es` or `B:invoice-maker-it`. The all-23 figure below (95 / 115, 82.6%) is secondary and inflated by those 4 documents.
+- **Headline result: v0.6.0 scores 68 / 80 fields (85.0%) on the 16 documents whose labels come only from independent sources** (rule 5 above). Headline subset = every document of the manifest except the files whose manifest group is `B:invoice-maker-es`, `B:invoice-maker-it`, `B:ledger-rail-nl` or `B:ledger-rail-fr` (the 4 Spanish and Italian and 3 Dutch and French synthetic documents whose labels the set builder wrote). 85.0% is higher than the 19-document figure of 77 / 95 (81.1%), which still included the 3 Dutch and French documents, only because those 3 all failed and were removed; the parser did not improve. The all-23 figure below (95 / 115, 82.6%) is secondary: it is raised by the 4 Spanish and Italian documents and lowered by the 3 Dutch and French ones.
+- On all 23 documents, only 5 reach status `ok` (11 `NEEDS_REVIEW`, 5 `NO_ROWS`, 2 `MISMATCH`); 0 of those 5 were wrong.
 - Scored once on 2026-11-29 (UTC+8), after the v0.6.0 code commit (ba7f313):
 
-Clean subset, 19 documents (headline):
+Headline subset, 16 documents with independent labels only:
 
-| Held-out v4, 19 documents | v0.5.0 | v0.6.0 |
+| Held-out v4, 16 documents | v0.5.0 | v0.6.0 |
 |---|---|---|
-| Invoice number | 12 / 19 | 13 / 19 |
-| Invoice date | 18 / 19 | 18 / 19 |
-| Currency | 19 / 19 | 19 / 19 |
-| Total | 11 / 19 | 12 / 19 |
-| Subtotal | 15 / 19 | 15 / 19 |
-| **All fields** | **75 / 95 (78.9%)** | **77 / 95 (81.1%)** |
+| Invoice number | 12 / 16 | 13 / 16 |
+| Invoice date | 15 / 16 | 15 / 16 |
+| Currency | 16 / 16 | 16 / 16 |
+| Total | 11 / 16 | 12 / 16 |
+| Subtotal | 12 / 16 | 12 / 16 |
+| **All fields** | **66 / 80 (82.5%)** | **68 / 80 (85.0%)** |
 | Fully correct documents | 5 | 9 |
-| Line items correct | 6 / 19 | 12 / 19 |
-| `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 5 / 1 | 3 / 9 / 5 / 2 |
+| Line items correct | 6 / 16 | 12 / 16 |
+| `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 2 / 1 | 3 / 9 / 2 / 2 |
 | `ok` but wrong | 0 | 0 |
 
 All 23 documents (secondary, not a headline):
@@ -198,7 +199,7 @@ All 23 documents (secondary, not a headline):
 | `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 9 / 1 | 5 / 11 / 5 / 2 |
 | `ok` but wrong | 0 | 0 |
 
-By part (v0.6.0): the 9 public samples 35 / 45 fields, 3 fully correct; the 14 synthetic documents 60 / 70 fields, 8 fully correct. The 4 Spanish and Italian synthetic documents use labels written by the set builder that v0.6.0 also added (10 / 20 fields on v0.5.0, 18 / 20 on v0.6.0); without them the set scores 77 / 95 (81.1%) on v0.6.0 and 75 / 95 (78.9%) on v0.5.0. The 4 ledger-rail documents returned no line items, no invoice number and a wrong total (unlabelled number, letter-spaced header and "Total due" label in the text layer).
+By part (v0.6.0): the 9 public samples 35 / 45 fields, 3 fully correct; the 7 headline synthetic documents (independent labels) 33 / 35 fields, 6 fully correct; the 14 synthetic documents in the full set 60 / 70 fields, 8 fully correct. The 4 Spanish and Italian synthetic documents use labels written by the set builder that v0.6.0 also added (10 / 20 fields on v0.5.0, 18 / 20 on v0.6.0). The 3 Dutch and French ledger-rail documents also use labels written by the set builder (9 / 15 fields on both v0.5.0 and v0.6.0, all `NO_ROWS`). Without all 7, the headline is 68 / 80 (85.0%) on v0.6.0 and 66 / 80 (82.5%) on v0.5.0. The 4 ledger-rail documents (the English one remains in the headline) returned no line items, no invoice number and a wrong total (unlabelled number, letter-spaced header and "Total due" label in the text layer).
 
 ## v0.6.0 on the development sets (not claims)
 

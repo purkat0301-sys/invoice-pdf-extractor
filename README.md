@@ -32,7 +32,7 @@ When it finds no line items, it says so (`NO_ROWS`) instead of reporting success
 
 ## Features
 
-- 🧾 **Invoices**: number, date, seller, buyer, subtotal, VAT, total, and line items for tables with a header row
+- 🧾 **Invoices**: number, date, subtotal, VAT, total, and line items for tables with a header row. Seller and buyer extraction is experimental (often empty or wrong; see Limitations)
 - 🧭 **Column-aware tables**: numbers are mapped to the header's columns (qty, price, discount, tax, amount), continuation lines join the description, tables can continue on the next page
 - 🚦 **Fail-closed status per document**: `ok` only when the invoice number and an unambiguous, labelled date were found and the lines, subtotal, VAT and total agree (0.05 tolerance). Otherwise `NEEDS_REVIEW` with the reason, `NO_ROWS` when no line items were found, or `MISMATCH` when the PDF carries an e-invoice XML (ZUGFeRD / Factur-X / UBL) that disagrees with the printed page. The CLI exits with code 3 when any document is not `ok`
 - 📅 **Dates fail closed**: `04/05/2024` with no day-first or month-first signal on the page, a two-digit year, a missing year or a month word it does not know all give `NEEDS_REVIEW` instead of a guess
@@ -85,31 +85,31 @@ A document is only called a bank statement when it carries an explicit statement
 
 ## Benchmark
 
-**Held-out result (set v4, scored once on v0.6.0, frozen before any v0.6.0 change): 77 of 95 fields correct (81.1%), 9 of 19 documents fully correct, line items right on 12 of 19, 3 documents `ok` and all 3 right.** This is the clean figure: it leaves out the 4 Spanish and Italian synthetic invoices whose labels I wrote myself, because some of those labels were also added to the parser in the same round. The figure on all 23 documents, 95 of 115 (82.6%), is secondary and inflated by those 4 documents; see the caveats. The set is small, and 11 of its 19 clean documents are synthetic, so treat the number as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
+**Held-out result (set v4, scored once on v0.6.0, frozen before any v0.6.0 change): 68 of 80 fields correct (85.0%), 9 of 16 documents fully correct, line items right on 12 of 16, 3 documents `ok` and all 3 right.** This is the headline figure under rule 5 in [HELDOUT.md](HELDOUT.md): it keeps only documents whose labels come from an independent source. It leaves out 7 synthetic invoices whose labels I wrote myself (4 Spanish and Italian invoice-maker documents, and 3 Dutch and French ledger-rail documents). On all 23 documents only 5 reach status `ok` (11 `NEEDS_REVIEW`, 5 `NO_ROWS`, 2 `MISMATCH`); none of those 5 were wrong. The figure on all 23, 95 of 115 fields (82.6%), is secondary: it is raised by the 4 Spanish and Italian documents and lowered by the 3 Dutch and French documents, which all failed. 85.0% is higher than the earlier 19-document figure of 77 / 95 (81.1%) only because those 3 failing documents were removed, not because the parser improved. The set is small, and 7 of its 16 headline documents are synthetic, so treat the number as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
 
-| Held-out v4, 19 documents without the 4 self-labelled ES/IT ones | v0.5.0 | v0.6.0 |
+| Held-out v4, 16 documents with independent labels only | v0.5.0 | v0.6.0 |
 |---|---|---|
-| Invoice number | 12 / 19 | 13 / 19 |
-| Invoice date | 18 / 19 | 18 / 19 |
-| Currency | 19 / 19 | 19 / 19 |
-| Total (grand total, not amount due) | 11 / 19 | 12 / 19 |
-| Subtotal | 15 / 19 | 15 / 19 |
-| **All fields** | **75 / 95 (78.9%)** | **77 / 95 (81.1%)** |
-| Documents fully correct | 5 / 19 | 9 / 19 |
-| Line items correct (count and every amount) | 6 / 19 | 12 / 19 |
-| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 5 / 1 | 3 / 9 / 5 / 2 |
+| Invoice number | 12 / 16 | 13 / 16 |
+| Invoice date | 15 / 16 | 15 / 16 |
+| Currency | 16 / 16 | 16 / 16 |
+| Total (grand total, not amount due) | 11 / 16 | 12 / 16 |
+| Subtotal | 12 / 16 | 12 / 16 |
+| **All fields** | **66 / 80 (82.5%)** | **68 / 80 (85.0%)** |
+| Documents fully correct | 5 / 16 | 9 / 16 |
+| Line items correct (count and every amount) | 6 / 16 | 12 / 16 |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 2 / 1 | 3 / 9 / 2 / 2 |
 | Documents `ok` but wrong | 0 | 0 |
 
-Secondary figure, not a headline: on all 23 documents v0.6.0 gets 95 / 115 fields (82.6%), 11 documents fully correct, line items right on 16 of 23, against 85 / 115 (73.9%), 5 and 6 for v0.5.0. The 4 Spanish and Italian documents went from 10 / 20 to 18 / 20 fields, which is most of the difference.
+Secondary figures, not headlines: on all 23 documents v0.6.0 gets 95 / 115 fields (82.6%), 11 documents fully correct, line items right on 16 of 23, against 85 / 115 (73.9%), 5 and 6 for v0.5.0. Status on all 23: 5 `ok`, 11 `NEEDS_REVIEW`, 5 `NO_ROWS`, 2 `MISMATCH`. On the 19 documents that only leave out the 4 Spanish and Italian ones, the score is 77 / 95 (81.1%). The 4 Spanish and Italian documents went from 10 / 20 to 18 / 20 fields, which is most of the rise from v0.5.0 to v0.6.0 on the full set.
 
 Caveats, read before relying on the number:
 
-- **Most of the clean set is synthetic.** 9 documents are public samples whose ground truth is their embedded CII or UBL XML (6 repositories, never used before; English, German and French). On those 9, 35 / 45 fields were right and 3 documents were fully correct. 10 are rendered with three third-party [Typst](https://typst.app/universe) invoice templates (invoice-maker in English and German, ledger-rail in English, Dutch and French, rubrol-invoice in English) and random data; on those, 42 / 50 fields were right and 6 documents were fully correct.
-- **Labels written by me.** The Spanish, Italian, Dutch and French labels of the synthetic part were written by the same developer who wrote the v0.6.0 parser changes, through the templates' translation hooks. The 4 Spanish and Italian documents are excluded from the headline for that reason. The 3 Dutch and French documents (ledger-rail) stay in the clean set, but they scored 0 line items and a wrong total on v0.6.0, so their labels did not help the result.
-- The ledger-rail layout (4 documents: English, Dutch, French; 3 of them in the clean set) returned no line items, no invoice number and a wrong total: its invoice number has no label, and its table header and "Total due" label come out letter-spaced in the text layer (`D E S C R I P T I O N`), so they are not recognised.
+- **7 of the 16 headline documents are synthetic.** 9 documents are public samples whose ground truth is their embedded CII or UBL XML (6 repositories, never used before; English, German and French). On those 9, 35 / 45 fields were right and 3 documents were fully correct. 7 are rendered with three third-party [Typst](https://typst.app/universe) invoice templates (invoice-maker in English and German, ledger-rail in English, rubrol-invoice in English) and random data; on those, 33 / 35 fields were right and 6 documents were fully correct.
+- **Labels written by me are outside the headline.** The Spanish, Italian, Dutch and French labels of the synthetic part were written by the same developer who wrote the v0.6.0 parser changes, through the templates' translation hooks. All 7 of those documents (groups `B:invoice-maker-es`, `B:invoice-maker-it`, `B:ledger-rail-nl`, `B:ledger-rail-fr`) are excluded from the headline. The English ledger-rail document stays, because it uses the template's own English labels; it still failed (`NO_ROWS`).
+- The ledger-rail layout (4 documents: one English in the headline, three Dutch and French excluded) returned no line items, no invoice number and a wrong total: its invoice number has no label, and its table header and "Total due" label come out letter-spaced in the text layer (`D E S C R I P T I O N`), so they are not recognised.
 - There are still no Russian, Kazakh, Czech or Portuguese documents in v4. Czech and Portuguese tables were fixed using held-out v3, which is now a development set.
 - From now on, labels for hidden test sets come only from independent sources (see the rules in [HELDOUT.md](HELDOUT.md)).
-- Reproduce: `python heldout4/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout4` (all 23 documents; the clean subset is listed in HELDOUT.md). Manifest SHA256: `cd74a00d0a1409f55a43a12554d68209c90f2b86f4481b1b48f5413d2850f7b7`.
+- Reproduce: `python heldout4/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout4` (all 23 documents; the headline subset is listed in HELDOUT.md). Manifest SHA256: `cd74a00d0a1409f55a43a12554d68209c90f2b86f4481b1b48f5413d2850f7b7`.
 
 ### Former held-out sets (now development / regression sets, not claims)
 
@@ -149,7 +149,8 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 
 ## Limitations
 
-- **Reliable only on layouts similar to the samples.** On the held-out set v4 (19 unseen invoices without the self-labelled ones, 10 of them synthetic), 77 of 95 fields (81.1%) were right, 9 documents were fully correct and line items were right on 12 of 19 (see [Benchmark](#benchmark)). One of the three synthetic layouts failed completely (no labelled invoice number, letter-spaced headers). Field and table detection is heuristic, so check every document.
+- **Reliable only on layouts similar to the samples.** On the held-out set v4 (16 unseen invoices with independent labels only, 7 of them synthetic), 68 of 80 fields (85.0%) were right, 9 documents were fully correct and line items were right on 12 of 16 (see [Benchmark](#benchmark)). On all 23 documents only 5 reach status `ok` (11 `NEEDS_REVIEW`, 5 `NO_ROWS`, 2 `MISMATCH`). One of the three synthetic layouts failed completely (no labelled invoice number, letter-spaced headers). Field and table detection is heuristic, so check every document.
+- **Seller and buyer are experimental.** They are not in the held-out field score. On 8 public invoices from the development set, seller was empty on all 8, and the one non-empty buyer value was the label `Ship To :`, not a name.
 - Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS`. Examples from the development set:
   - `AmazonWebServices.pdf`: charges are listed under service headings with no table header, so 0 of 4 items are found.
   - `free_fiber.pdf` (French telecom bill): number, date, total, subtotal and currency are correct, but its charges sit in a summary block with no recognizable item header, so it returns `NO_ROWS`. invoice2data lists no line items for this file either, so the benchmark does not count it as a miss, but you get no line items from it.
