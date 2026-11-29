@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 - 2026-11-29
+
+### Added
+- `MISMATCH` status. When a PDF carries an e-invoice XML (ZUGFeRD / Factur-X CII or UBL) that disagrees with the printed page on the invoice number, date, currency, total or subtotal, the document is not `ok`. The XML values are returned in `embedded_xml` and the differences in `xml_mismatch` (both values), plus an `xml_mismatch` column in `documents.csv` / `results.xlsx`. XML with a DTD or entities is refused.
+- Dates: month names in Italian, Spanish, Portuguese, Czech, Polish and Kazakh (Russian genitive too); `5 de março de 2024`, `«05» марта 2024`, `1st March 2024`, `5. 3. 2024`, `2024/03/05` and two-digit years.
+- Tests: `test_dates.py`, `test_embedded_xml.py`.
+- Held-out set v3 (`heldout3/`, 24 documents, EN/FR/DE/CS/PT-BR, frozen before these changes): 73.3% field accuracy; see HELDOUT.md. `scripts/benchmark_heldout.py --set heldout3`.
+
+### Changed
+- Date fail-closed: a slash or dash date with both parts 12 or less (04/05/2024) is resolved only by another date on the page or a day-first page language; otherwise it is flagged. Two-digit years, missing years and unknown month words are flagged too.
+- The issue date is taken from the title line first ("Rechnung Nr. 123 vom 03.06.2026"). Reference, due, delivery and service dates, and stylesheet or "generated on" lines, are skipped.
+- `document_kind` and `amount_due` are now actually written to `documents.csv` (0.4.0 declared the columns but left them empty).
+
 ## 0.4.0 - 2026-11-29
 
 ### Changed
