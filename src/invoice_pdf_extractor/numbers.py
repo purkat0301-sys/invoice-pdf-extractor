@@ -50,7 +50,30 @@ _MONTHS = {
     "janvier": 1, "janv": 1, "février": 2, "fevrier": 2, "févr": 2, "mars": 3, "avril": 4,
     "juin": 6, "juillet": 7, "juil": 7, "août": 8, "aout": 8, "septembre": 9,
     "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12,
+    # Italian
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,
+    "settembre": 9, "ottobre": 10, "dicembre": 12, "gen": 1, "mag": 5, "giu": 6, "lug": 7, "ago": 8,
+    "set": 9, "ott": 10, "dic": 12,
+    # Spanish
+    "enero": 1, "febrero": 2, "abril": 4, "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
+    "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12, "ene": 1, "abr": 4,
+    # Portuguese
+    "janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "maio": 5, "junho": 6, "julho": 7,
+    "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12, "fev": 2, "out": 10, "dez": 12,
+    # Russian (genitive and nominative stems are covered by the 3-letter keys above)
+    "января": 1, "февраля": 2, "марта": 3, "апреля": 4, "июня": 6, "июля": 7, "августа": 8,
+    "сентября": 9, "октября": 10, "ноября": 11, "декабря": 12,
+    # Kazakh
+    "қаңтар": 1, "ақпан": 2, "наурыз": 3, "сәуір": 4, "мамыр": 5, "маусым": 6, "шілде": 7,
+    "тамыз": 8, "қыркүйек": 9, "қазан": 10, "қараша": 11, "желтоқсан": 12,
+    # Czech and Polish (genitive forms used in dates)
+    "ledna": 1, "února": 2, "března": 3, "dubna": 4, "května": 5, "června": 6, "července": 7,
+    "srpna": 8, "září": 9, "října": 10, "listopadu": 11, "prosince": 12,
+    "stycznia": 1, "lutego": 2, "marca": 3, "kwietnia": 4, "maja": 5, "czerwca": 6, "lipca": 7,
+    "sierpnia": 8, "września": 9, "października": 10, "listopada": 11, "grudnia": 12,
 }
+# words that look like a month name in one language but are common words in another
+_NOT_MONTHS = {"data", "date", "datum", "total", "summe", "fecha"}
 
 
 def strip_currency(token: str) -> tuple[str, Optional[str]]:
@@ -128,35 +151,46 @@ def detect_currency(text: str) -> Optional[str]:
 
 _WORD = r"[^\W\d_]{3,}"
 _DATE_PATTERNS = [
-    (re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b"), "ymd"),
-    (re.compile(r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b"), "dmy"),
-    (re.compile(r"\b(\d{1,2})\.?\s+(" + _WORD + r")\.?,?\s+(\d{4})\b"), "dMy"),
-    (re.compile(r"\b(" + _WORD + r")\.?\s+(\d{1,2})\s*,?\s+(\d{4})\b"), "Mdy"),
+    (re.compile(r"(?<![\d.])(\d{4})([-./])(\d{1,2})\2(\d{1,2})(?![\d])"), "ymd"),
+    (re.compile(r"(?<![\d.,])(\d{1,2})([./-])(\d{1,2})\2(\d{4})(?!\d)"), "dmy"),
+    (re.compile(r"(?<![\d.,])(\d{1,2})\.\s(\d{1,2})\.\s(\d{4})(?!\d)"), "dmy_spaced"),
+    (re.compile(r"(?<![\d.,/-])(\d{1,2})([./-])(\d{1,2})\2(\d{2})(?![\d./-])"), "dmy2"),
+    (re.compile(r"(?<!\d)[«\"“]?(\d{1,2})[»\"”]?(?:st|nd|rd|th)?\.?\s+(?:of\s+|de\s+)?(" + _WORD + r")\.?,?\s+(?:de\s+)?(\d{4})\b"), "dMy"),
+    (re.compile(r"\b(" + _WORD + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})\b"), "Mdy"),
 ]
 
 
-def _month(word: str) -> Optional[int]:
-    w = word.lower().rstrip(".")
-    return _MONTHS.get(w) or (_MONTHS.get(w[:3]) if len(w) > 3 and w[:3] in _MONTHS and w[:3] not in ("mar", "jun", "jul") else None) or _MONTHS.get(w[:4])
+def find_dates(text: str) -> list[dict]:
+    """Every date in text, in order: {"pos", "end", "iso", "sep", "ambiguous", "two_digit_year", "raw"}.
 
-
-def parse_date(text: str) -> Optional[str]:
-    """Return the earliest date found in text as ISO 8601, or None.
-
-    Numeric dates are read day-first (31/12/2017); if that is impossible and month-first
-    is possible (03/20/2023) the month-first reading is used. Month names are understood
-    in English, Russian, Dutch, German and French.
+    Numeric dates are read day-first; if that is impossible and month-first is possible
+    (03/20/2023) the month-first reading is used. A slash or dash date whose two first numbers
+    are both 12 or less and differ (04/05/2024) is marked ambiguous: the caller decides with a
+    locale signal or flags it. Dotted dates (04.05.2024) are day-first by convention.
     """
     found = []
+    taken = []
     for rx, kind in _DATE_PATTERNS:
         for m in rx.finditer(text):
+            if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            sep, ambiguous, yy = None, False, False
             try:
                 if kind == "ymd":
-                    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-                elif kind == "dmy":
-                    d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                    y, mo, d = int(m.group(1)), int(m.group(3)), int(m.group(4))
+                    sep = m.group(2)
+                elif kind in ("dmy", "dmy2", "dmy_spaced"):
+                    if kind == "dmy_spaced":
+                        a, b, y, sep = int(m.group(1)), int(m.group(2)), int(m.group(3)), "."
+                    else:
+                        a, b, y, sep = int(m.group(1)), int(m.group(3)), int(m.group(4)), m.group(2)
+                    if kind == "dmy2":
+                        y, yy = 2000 + y, True
+                    d, mo = a, b
                     if mo > 12 and d <= 12:
                         d, mo = mo, d
+                    elif sep in "/-" and a <= 12 and b <= 12 and a != b:
+                        ambiguous = True
                 elif kind == "dMy":
                     d, y = int(m.group(1)), int(m.group(3))
                     mo = _month(m.group(2))
@@ -165,9 +199,24 @@ def parse_date(text: str) -> Optional[str]:
                     mo = _month(m.group(1))
                 if not mo:
                     continue
-                found.append((m.start(), date(y, mo, d).isoformat()))
+                iso = date(y, mo, d).isoformat()
             except ValueError:
                 continue
-    if not found:
+            taken.append((m.start(), m.end()))
+            found.append({"pos": m.start(), "end": m.end(), "iso": iso, "sep": sep, "ambiguous": ambiguous,
+                          "two_digit_year": yy, "raw": m.group(0)})
+    found.sort(key=lambda x: x["pos"])
+    return found
+
+
+def parse_date(text: str) -> Optional[str]:
+    """Return the first date found in text as ISO 8601, or None (see find_dates)."""
+    found = find_dates(text)
+    return found[0]["iso"] if found else None
+
+
+def _month(word: str) -> Optional[int]:
+    w = word.lower().rstrip(".")
+    if w in _NOT_MONTHS:
         return None
-    return min(found)[1]
+    return _MONTHS.get(w) or (_MONTHS.get(w[:3]) if len(w) > 3 and w[:3] in _MONTHS and w[:3] not in ("mar", "jun", "jul") else None) or _MONTHS.get(w[:4])

@@ -7,7 +7,11 @@
     python scripts/benchmark_heldout.py --set heldout2 [--json results.json]
 
 The first set ("heldout", 143 documents) was used for development from v0.4.0 on and is now a
-regression set; the current held-out number comes from "heldout2".
+regression set. "heldout2" (23 documents) was scored once on v0.4.0 and is now a development set too.
+The current held-out number comes from "heldout3" (24 documents, multi-language, frozen 2026-11-29 08:01 UTC+8):
+
+    python heldout3/fetch.py
+    python scripts/benchmark_heldout.py --set heldout3 [--json results.json]
 
 Read-only with respect to the manifest. Nothing here was used to tune the parser.
 """
@@ -18,8 +22,8 @@ from invoice_pdf_extractor import extract_path
 
 ROOT = Path(__file__).resolve().parent.parent
 SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout"
-if SET not in ("heldout", "heldout2"):
-    sys.exit("--set must be heldout or heldout2")
+if SET not in ("heldout", "heldout2", "heldout3"):
+    sys.exit("--set must be heldout, heldout2 or heldout3")
 manifest = ROOT / SET / "manifest.json"
 files = ROOT / SET / "files"
 out = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
@@ -82,7 +86,8 @@ def summarize(rs, title):
     print(f"  fully correct documents : {fc}/{n} ({100*fc/n:.1f}%)")
     print(f"  field accuracy          : {fa}/{len(ff)} ({100*fa/len(ff):.1f}%)  [invoice_no, date, currency, total, subtotal]")
     print(f"  line items correct      : {lc}/{len(lr)} docs with ground-truth lines ({100*lc/max(len(lr),1):.1f}%), count AND amounts")
-    print(f"  status                  : ok={st.get('ok',0)} NEEDS_REVIEW={st.get('NEEDS_REVIEW',0)} NO_ROWS={st.get('NO_ROWS',0)} other={n-st.get('ok',0)-st.get('NEEDS_REVIEW',0)-st.get('NO_ROWS',0)}")
+    print(f"  invoice date correct    : {sum(r['checks']['date'] for r in rs)}/{n}")
+    print(f"  status                  : ok={st.get('ok',0)} NEEDS_REVIEW={st.get('NEEDS_REVIEW',0)} NO_ROWS={st.get('NO_ROWS',0)} MISMATCH={st.get('MISMATCH',0)} other={n-st.get('ok',0)-st.get('NEEDS_REVIEW',0)-st.get('NO_ROWS',0)-st.get('MISMATCH',0)}")
     print(f"  status ok but wrong     : {len(silent)}")
     per = collections.defaultdict(list)
     for r in rs:
@@ -90,7 +95,7 @@ def summarize(rs, title):
     for gname, grp in sorted(per.items()):
         gs = collections.Counter(r["status"] for r in grp)
         print(f"    {gname:<36} n={len(grp):<3} fully correct {sum(r['fully_correct'] for r in grp):<3} "
-              f"ok={gs.get('ok',0)} review={gs.get('NEEDS_REVIEW',0)} no_rows={gs.get('NO_ROWS',0)} other={len(grp)-gs.get('ok',0)-gs.get('NEEDS_REVIEW',0)-gs.get('NO_ROWS',0)}")
+              f"ok={gs.get('ok',0)} review={gs.get('NEEDS_REVIEW',0)} no_rows={gs.get('NO_ROWS',0)} mismatch={gs.get('MISMATCH',0)} other={len(grp)-gs.get('ok',0)-gs.get('NEEDS_REVIEW',0)-gs.get('NO_ROWS',0)-gs.get('MISMATCH',0)}")
 
 print(f"engine={engine}  seconds={time.time()-t0:.0f}")
 summarize(results, "HELD-OUT SET")

@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Optional, Union
 
 from . import __version__
-from .invoice import looks_like_invoice, parse_invoice
+from .embedded_xml import compare, read_embedded_invoice
+from .invoice import STATUS_MISMATCH, looks_like_invoice, parse_invoice
 from .pdf_text import PdfError, read_pdf_text
 from .statement import has_statement_marker, looks_like_statement, parse_statement
 
@@ -70,6 +71,17 @@ def extract_bytes(data: bytes, doc_type: str = "auto", password: Optional[str] =
         parsed = parse_statement(text, pdf["plain_text"] or None)
     else:
         parsed = parse_invoice(text)
+        xml = read_embedded_invoice(data, password=password)
+        if xml:
+            parsed["embedded_xml"] = {k: xml.get(k) for k in ("format", "file", "invoice_no", "invoice_date", "currency", "total", "subtotal", "type_code")}
+            diff = compare(parsed, xml)
+            if diff:
+                parsed["xml_mismatch"] = diff
+                parsed["status"] = STATUS_MISMATCH
+                parsed["validation_ok"] = False
+                parsed["validation_issues"] = [
+                    f"embedded {xml['format']} XML disagrees with the printed page on {field}: page={v['page']!r}, xml={v['xml']!r}"
+                    for field, v in diff.items()] + list(parsed.get("validation_issues") or [])
     result.update(parsed)
     return result
 

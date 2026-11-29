@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--no-fail-on-review",
         action="store_true",
-        help="Exit 0 even when a document has status NO_ROWS or NEEDS_REVIEW",
+        help="Exit 0 even when a document has status NO_ROWS, NEEDS_REVIEW or MISMATCH",
     )
     args = parser.parse_args(argv)
 
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         return 1
     if review and not args.no_fail_on_review:
-        print(f"{review} document(s) need review (status NO_ROWS or NEEDS_REVIEW); exit code 3", file=sys.stderr)
+        print(f"{review} document(s) need review (status NO_ROWS, NEEDS_REVIEW or MISMATCH); exit code 3", file=sys.stderr)
         return 3
     return 0
 

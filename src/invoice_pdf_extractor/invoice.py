@@ -18,11 +18,12 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .numbers import detect_currency, parse_date, parse_number
+from .numbers import _WORD, _month, detect_currency, find_dates, parse_date, parse_number
 
 STATUS_OK = "ok"
 STATUS_NO_ROWS = "NO_ROWS"
 STATUS_NEEDS_REVIEW = "NEEDS_REVIEW"
+STATUS_MISMATCH = "MISMATCH"  # embedded e-invoice XML and printed page disagree
 
 INVOICE_HINTS = re.compile(
     r"\b(invoice|tax invoice|factuur|rechnung|facture|fattura|factura|faktura|receipt|"
@@ -76,11 +77,16 @@ _INV_NO_LABELS = [
     r"^\s*#",
 ]
 _DATE_LABELS = [
-    r"(?<=\d)\s+(?:du|vom|от|dated)(?=\s+\d{1,2}[\s.])|invoice\s*date|belegdatum|ausstellungsdatum|"
+    r"invoice\s*date|date\s+of\s+issue|issue\s+date|date\s+issued|issued\s+on|belegdatum|ausstellungsdatum|"
+    r"data\s+(?:della\s+)?fattura|data\s+(?:di\s+)?emissione|data\s+documento|fecha\s+(?:de\s+)?(?:la\s+)?factura|"
+    r"fecha\s+de\s+(?:emisi[óo]n|expedici[óo]n)|data\s+de\s+emiss[ãa]o|data\s+da\s+fatura|datum\s+vystaven[íi]|"
+    r"data\s+wystawienia|"
     r"date\s+d.[ée]mission|date\s+de\s+facturation|дата\s+(?:составления|выставления)|"
     r"(?:gutschrifts?|credit\s+note)\s*-?datum|date\s*of\s*invoice|factuur\s*datum|factuurdatum|rechnungsdatum|"
     r"date\s*de\s*(?:la\s*)?facture|bill\s*date|дата\s*сч[её]та",
-    r"(?<!due )(?<!order )(?<!delivery )(?<!ship )\b(?:date|datum|дата)\b(?!\s*(?:limite|d.[ée]ch[ée]ance|of\s+(?:birth|delivery)))",
+    r"(?<!due )(?<!order )(?<!delivery )(?<!ship )\b(?:date|datum|дата|fecha|data|күні)\b"
+    r"(?!\s*(?:limite|d.[ée]ch[ée]ance|of\s+(?:birth|delivery|supply|service)|de\s+(?:livraison|vencimiento|vencimento|entrega|scadenza)|"
+    r"migration|protection|sheet|center|centre|privacy|processing))(?=\s*[:.\-]?\s*(?:\d|[«\"]|" + _WORD + r"\s+\d))",
 ]
 _SUBTOTAL = re.compile(
     r"\b(sub-?\s?tota?al|total\s+ht|montant\s+(?:eur\s+)?ht|total\s+(?:excl\.?|excluding|before\s+tax|net)|"
@@ -405,11 +411,35 @@ def _line_ok(item: dict) -> Optional[bool]:
 _SLASH_DATE = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/])")
 
 
-def _slash_order(text: str) -> Optional[str]:
-    """'dmy' or 'mdy' when another slash date on the page settles the order, else None."""
+_DATE_SKIP_LINE = re.compile(
+    r"stylesheet|visuali[sz]|generated\s+(?:on|at|by)|printed\s+(?:on|at)|gedruckt|erstellt\s+am|durchf[üu]hrung|"
+    r"\bversion\b|\bpage\s+\d|\bseite\s+\d", re.IGNORECASE)
+_NOT_ISSUE_DATE = re.compile(
+    r"\bdue\b|f[äa]llig|zahlbar|[ée]ch[ée]ance|liefer|deliver|leistung|\bservice|period|zeitraum|\border|bestell|commande|"
+    r"vervaldatum|scadenza|vencimiento|vencimento|splatnost|срок|поставк|отгруз|associ|origin|ursprung|referen|previous|"
+    r"related|\bstart|\bend\b|d[ée]but|\bfin\b|\bvalid|g[üu]ltig|payment|zahlung|paiement|betaling|pagamento|pago",
+    re.IGNORECASE)
+_ISSUE_CONNECTOR = re.compile(r"\b(?:vom|du|от|dated|del|de|dd|em|dne|date|datum|fecha|data|дата)\b", re.IGNORECASE)
+_ENGLISH_HINT = re.compile(r"\b(?:invoice|amount|quantity|total|tax|due|bill\s+to|description|price)\b", re.IGNORECASE)
+_OTHER_LANG_HINT = re.compile(
+    r"rechnung|betrag|menge|facture|montant|quantit[ée]|factuur|bedrag|aantal|fattura|importo|quantit[àa]|factura|importe|"
+    r"cantidad|fatura|valor|quantidade|faktura|částka|množství|сч[её]т|сумма|итого|шот|сомасы", re.IGNORECASE)
+_NO_YEAR = re.compile(
+    r"^\s*[:.\-]?\s*(?:\d{1,2}[./]\d{1,2}\.?(?![./]?\d)|\d{1,2}\.?\s+(" + _WORD + r")\.?(?!,?\s*\d))")
+_WORD_DATE = re.compile(r"^\s*[:.\-]?\s*(?:\d{1,2}\.?\s+(?:de\s+)?(" + _WORD + r")\.?,?\s+(?:de\s+)?\d{4}|(" + _WORD + r")\.?\s+\d{1,2},?\s+\d{4})")
+
+
+def _page_is_english(text: str) -> bool:
+    return len(_ENGLISH_HINT.findall(text)) > len(_OTHER_LANG_HINT.findall(text))
+
+
+def _numeric_order(text: str, sep: str) -> Optional[str]:
+    """'dmy' or 'mdy' when another date on the page with the same separator settles the order."""
     dmy = mdy = False
-    for a, b, _ in _SLASH_DATE.findall(text):
-        a, b = int(a), int(b)
+    for d in find_dates(text):
+        if d["sep"] != sep or d["ambiguous"] or not re.fullmatch(r"\d{1,2}\D\d{1,2}\D\d{2,4}", d["raw"]):
+            continue
+        a, b = (int(x) for x in re.findall(r"\d+", d["raw"])[:2])
         if a > 12 >= b:
             dmy = True
         elif b > 12 >= a:
@@ -419,39 +449,106 @@ def _slash_order(text: str) -> Optional[str]:
     return "dmy" if dmy else "mdy"
 
 
-def _resolve_slash_date(text: str, iso: Optional[str]) -> tuple[Optional[str], Optional[str]]:
-    """Fix or flag a day/month-ambiguous slash date such as 9/10/2020. Returns (date, issue)."""
-    if not iso:
-        return iso, None
-    y, mo, d = (int(x) for x in iso.split("-"))
-    if d > 12 or mo > 12 or d == mo:
-        return iso, None
-    if not re.search(rf"(?<![\d/])0?{d}/0?{mo}/{y}(?![\d/])", text):
-        return iso, None  # not written as a slash date (dots and ISO dates are unambiguous by convention)
-    order = _slash_order(text)
-    if order == "mdy":
-        return f"{y:04d}-{d:02d}-{mo:02d}", None
-    if order == "dmy":
-        return iso, None
-    return iso, f"invoice date {d}/{mo}/{y} could be day-first or month-first; check it"
+def _date_problem(rest: str) -> Optional[str]:
+    """Why the text after a date label did not give a date: no year, or a month word we do not know."""
+    m = _WORD_DATE.match(rest)
+    if m:
+        word = m.group(1) or m.group(2)
+        if word and not _month(word):
+            return f"invoice date month word '{word}' not understood; check it"
+    m = _NO_YEAR.match(rest)
+    if m and (m.group(1) is None or _month(m.group(1))):
+        return f"invoice date '{rest.strip()[:20]}' has no year; check it"
+    return None
+
+
+def _find_invoice_date(lines: list[str], text: str, invoice_no: Optional[str]) -> tuple[Optional[str], bool, list[str]]:
+    """Pick the issue date. Returns (iso date, found next to a label, issues)."""
+    issues: list[str] = []
+    picked = None
+    labelled = False
+    # 1) the title line: "Rechnung Nr. 123 vom 03.06.2026", "Facture N° 12 du 5 mars 2024", "Invoice 77 dated 1 May 2024"
+    if invoice_no:
+        for line in lines:
+            k = line.find(invoice_no)
+            if k < 0 or _DATE_SKIP_LINE.search(line):
+                continue
+            tail = line[k + len(invoice_no):]
+            found = find_dates(tail[:80])
+            if found:
+                between = tail[:found[0]["pos"]]
+                if len(between.strip()) <= 25 and not _NOT_ISSUE_DATE.search(between) and _ISSUE_CONNECTOR.search(between):
+                    picked, labelled = found[0], True
+                    break
+    # 2) labelled dates, strongest label first
+    problem = None
+    if picked is None:
+        for pattern in _DATE_LABELS:
+            rx = re.compile(pattern, re.IGNORECASE)
+            for i, line in enumerate(lines):
+                if _DATE_SKIP_LINE.search(line):
+                    continue
+                for m in rx.finditer(line):
+                    before = line[max(0, m.start() - 20):m.start()]
+                    rest = line[m.end():]
+                    if _NOT_ISSUE_DATE.search(before.split("  ")[-1]) or re.match(r"\W*(?:associ|d.origine|origin|of\s+(?:delivery|supply|service))", rest, re.IGNORECASE):
+                        continue
+                    rest = re.sub(r"^[\s:.#№]*", "", rest)
+                    found = find_dates(rest[:45])
+                    if found and found[0]["pos"] <= 20:
+                        picked, labelled = found[0], True
+                        break
+                    below = _value_below(lines, i, m.start(), m.end())
+                    found = find_dates(below or "")
+                    if found:
+                        picked, labelled = found[0], True
+                        break
+                    problem = problem or _date_problem(rest[:40])
+                if picked:
+                    break
+            if picked:
+                break
+    # 3) any date on the invoice-number line
+    if picked is None and invoice_no:
+        for line in lines:
+            if invoice_no in line and not _DATE_SKIP_LINE.search(line):
+                found = find_dates(line)
+                if found:
+                    picked, labelled = found[0], True
+                    break
+    # 4) first date on the page (flagged: not next to a label)
+    if picked is None:
+        for line in lines:
+            if _DATE_SKIP_LINE.search(line):
+                continue
+            found = find_dates(line)
+            if found:
+                picked = found[0]
+                break
+    if picked is None:
+        if problem:
+            issues.append(problem)
+        return None, False, issues
+    iso = picked["iso"]
+    if picked["ambiguous"]:
+        order = _numeric_order(text, picked["sep"])
+        if order is None and not _page_is_english(text):
+            order = "dmy"  # the page is in a day-first language
+        y, mo, d = (int(x) for x in iso.split("-"))
+        if order == "mdy":
+            iso = f"{y:04d}-{d:02d}-{mo:02d}"
+        elif order is None:
+            issues.append(f"invoice date {picked['raw']} could be day-first or month-first; check it")
+    if picked["two_digit_year"]:
+        issues.append(f"invoice date {picked['raw']} has a two-digit year; check it")
+    return iso, labelled, issues
 
 
 def parse_invoice(text: str) -> dict:
     lines = [ln.rstrip() for ln in text.splitlines()]
 
     invoice_no = _find_labelled(lines, _INV_NO_LABELS, _accept_invoice_no)
-    invoice_date = _find_labelled(lines, _DATE_LABELS, _accept_date)
-    date_labelled = invoice_date is not None
-    if not date_labelled and invoice_no:
-        for ln in lines:
-            if invoice_no in ln:
-                d = parse_date(ln)
-                if d:
-                    invoice_date, date_labelled = d, True
-                    break
-    invoice_date, date_issue = _resolve_slash_date(text, invoice_date)
-    if invoice_date is None:
-        invoice_date = parse_date(text)
+    invoice_date, date_labelled, date_issues = _find_invoice_date(lines, text, invoice_no)
 
     seller = buyer = None
     for ln in lines:
@@ -543,8 +640,7 @@ def parse_invoice(text: str) -> dict:
         issues.append(f"invoice date {invoice_date} was not next to a date label; check it")
     elif not ("1990-01-01" <= invoice_date <= "2100-12-31"):
         issues.append(f"implausible invoice date {invoice_date}")
-    if date_issue:
-        issues.append(date_issue)
+    issues.extend(date_issues)
     if vat is not None and total is not None and abs(total) > 0.011:
         base = subtotal if subtotal is not None else total - vat
         if abs(vat) > 0.011 and (abs(base) < 0.011 or abs(vat) > 0.3 * abs(base)):
