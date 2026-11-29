@@ -1,0 +1,3 @@
+#import "@preview/ledger-rail:0.1.0": *
+#show: invoice.with(company: "Hollandse Marisol Inc.", number: "FAC-20261103", meta: ("Issued": "March 6, 2026", "Due": "April 5, 2026",), bill-to: (name: "Riverbend Willow Ltd"), items: ((description: "Data migration", quantity: 4, price: 1487.36),(description: "Data migration", quantity: 12, price: 1253.32),(description: "Consulting hours", quantity: 7, price: 1186.03),(description: "Website maintenance", quantity: 10, price: 1012.83),(description: "Server hosting", quantity: 10, price: 2346.98),),
+ currency: "$", tax: (label: "Sales tax", rate: 0.08), labels: (:))

@@ -38,7 +38,7 @@ When it finds no line items, it says so (`NO_ROWS`) instead of reporting success
 - 📅 **Dates fail closed**: `04/05/2024` with no day-first or month-first signal on the page, a two-digit year, a missing year or a month word it does not know all give `NEEDS_REVIEW` instead of a guess
 - 🔁 **Embedded XML cross-check**: for hybrid PDFs the XML values are returned in `embedded_xml`, and any disagreement on number, date, currency, total or subtotal is listed in `xml_mismatch` with both values
 - 🧮 **Invoice total vs amount due** are kept apart (`total` is the grand total, `amount_due` is added when the page shows a different payable amount); credit notes are reported as positive amounts with `document_kind: credit_note`
-- 🗣️ **Labels in English, Russian, Kazakh, Dutch, German and French** (for example `Factuurnummer`, `Rechnungsdatum`, `Total TTC`, `Exclusief BTW`, `Итого к оплате`), including German compound column headers such as `Nettopreis`, `Nettobetrag`, `Einzelpreis`
+- 🗣️ **Labels in English, Russian, Kazakh, Dutch, German and French**, plus Czech, Portuguese, Spanish and Italian invoice numbers, totals and table headers (for example `Factuurnummer`, `Rechnungsdatum`, `Total TTC`, `Exclusief BTW`, `Итого к оплате`, `Daňový doklad č.`, `Preço total`), including German compound column headers such as `Nettopreis`, `Nettobetrag`, `Einzelpreis`
 - 🏦 **Bank statements**: account / IBAN, opening and closing balance, and every transaction row with a date and amounts
 - ✅ **Arithmetic checks**: `qty × price = amount`, lines = subtotal, subtotal + VAT = total, previous balance + amount = printed balance
 - 📊 **Outputs**: `results.xlsx` (failed rows highlighted), `documents.csv`, `invoice_lines.csv`, `transactions.csv`, `results.json`
@@ -85,36 +85,37 @@ A document is only called a bank statement when it carries an explicit statement
 
 ## Benchmark
 
-**Held-out result (set v3: 24 invoices in English, French, German, Czech and Brazilian Portuguese, frozen before any v0.5.0 change and never opened during development): 73.3% of fields correct (88 / 120), 2 of 24 documents fully correct, line items right on 4 of 23.** That is the number to expect from a layout the tool has not seen. It is a small set and half of it is synthetic (see the caveats below), so treat it as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
+**Held-out result (set v4: 23 invoices in English, German, French, Spanish, Italian and Dutch, frozen before any v0.6.0 change and scored once): 82.6% of fields correct (95 / 115), 11 of 23 documents fully correct, line items right on 16 of 23. 5 documents were `ok` and all 5 were right.** That is the number to expect from a layout the tool has not seen, with the caveats below. It is a small set and most of it is synthetic, so treat it as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
 
-| Held-out v3, 24 documents | v0.4.0 | v0.5.0 |
+| Held-out v4, 23 documents | v0.5.0 | v0.6.0 |
 |---|---|---|
-| Invoice number | 15 / 24 | 15 / 24 |
-| Invoice date | 13 / 24 | 24 / 24 |
-| Currency | 17 / 24 | 17 / 24 |
-| Total (grand total, not amount due) | 18 / 24 | 18 / 24 |
-| Subtotal | 14 / 24 | 14 / 24 |
-| **All fields** | **77 / 120 (64.2%)** | **88 / 120 (73.3%)** |
-| Line items correct (count and every amount) | 4 / 23 | 4 / 23 |
-| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 1 / 11 / 12 / 0 | 0 / 11 / 11 / 2 |
-| Documents `ok` but wrong | 1 | 0 |
+| Invoice number | 12 / 23 | 17 / 23 |
+| Invoice date | 22 / 23 | 22 / 23 |
+| Currency | 23 / 23 | 23 / 23 |
+| Total (grand total, not amount due) | 13 / 23 | 14 / 23 |
+| Subtotal | 15 / 23 | 19 / 23 |
+| **All fields** | **85 / 115 (73.9%)** | **95 / 115 (82.6%)** |
+| Line items correct (count and every amount) | 6 / 23 | 16 / 23 |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 9 / 1 | 5 / 11 / 5 / 2 |
+| Documents `ok` but wrong | 0 | 0 |
 
 Caveats, read before relying on the number:
 
-- **Half the set is synthetic.** 12 documents are public samples whose ground truth is their embedded XML (Factur-X / ZUGFeRD in English, French and German, and one Saudi ZATCA sample; 7 sellers). The other 12 were rendered for this test with the third-party [InvoiceGenerator](https://github.com/creckx/InvoiceGenerator) library (BSD), with its own layout and its English, Czech and Brazilian Portuguese texts, and random data. Clearly licensed public invoices in Italian, Spanish, Dutch or Russian with machine-readable ground truth could not be found, so those languages are not in the set.
-- On the 12 public samples, 54 / 60 fields were right and line items were right on 4. On the 12 synthetic ones, 34 / 60 fields were right and no document had all its line items right; the Czech and Portuguese ones returned no line items at all, because those column headers are not supported yet.
-- No document in the set was reported `ok` by v0.5.0, so "0 `ok` but wrong" also means nothing passed. Expect to review every document.
-- The synthetic part was generated by the same developer who wrote the v0.5.0 date fixes, from a seeded script and the library's source code; the PDFs themselves were not opened. Some of the fixes (month names, Czech `5. 3. 2024` dates) are standard CLDR formats that this library also prints, so the date score on the synthetic part may be optimistic.
-- Reproduce: `python heldout3/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout3`. Manifest SHA256: `db1dd4b3d4d84410cefc6deb2100049b7855a126a59b9bc578e6cdc9bb0964a2`.
+- **Most of the set is synthetic.** 9 documents are public samples whose ground truth is their embedded CII or UBL XML (6 repositories, never used before; English, German and French). On those 9, 35 / 45 fields were right and 3 documents were fully correct. The other 14 were rendered for this test with three third-party [Typst](https://typst.app/universe) invoice templates (invoice-maker, ledger-rail, rubrol-invoice) and random data; on those, 60 / 70 fields were right and 8 documents were fully correct.
+- **The Spanish, Italian, Dutch and French labels in the synthetic part were written by the same developer who wrote the v0.6.0 parser changes,** through the templates' translation hooks, before the code changes. Some of them (`Número de factura`, `Base imponible`, `Numero fattura`, `Imponibile`) are also among the labels v0.6.0 added. The 4 Spanish and Italian documents went from 10 / 20 to 18 / 20 fields, so they inflate the gain. Without them the set scores 77 / 95 (81.1%) on v0.6.0 and 75 / 95 (78.9%) on v0.5.0.
+- The ledger-rail layout (4 documents: English, Dutch, French) returned no line items, no invoice number and a wrong total: its invoice number has no label, and its table header and "Total due" label come out letter-spaced in the text layer (`D E S C R I P T I O N`), so they are not recognised.
+- There are still no Russian, Kazakh, Czech or Portuguese documents in v4. Czech and Portuguese tables were fixed using held-out v3, which is now a development set.
+- Reproduce: `python heldout4/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout4`. Manifest SHA256: `cd74a00d0a1409f55a43a12554d68209c90f2b86f4481b1b48f5413d2850f7b7`.
 
 ### Former held-out sets (now development / regression sets, not claims)
 
+- **v3** (24 invoices: English, French, German, Czech, Brazilian Portuguese; [heldout3/manifest.json](heldout3/manifest.json)) was scored once on v0.5.0: 88 / 120 fields (73.3%), 2 documents fully correct, 0 `ok` but wrong. Its Czech and Portuguese tables and its invoice-number and subtotal misses were then used to build v0.6.0, so it is a development set now.
 - **v2** (23 German ZUGFeRD-family invoices, [heldout2/manifest.json](heldout2/manifest.json)) was scored once on v0.4.0: 88 / 115 fields (76.5%), invoice date right on 3 of 23, 2 documents `ok` but wrong. Its date failures were then used to build v0.5.0: on it, v0.5.0 gets the date right on 23 of 23 and 108 / 115 fields, with 0 `ok` but wrong. That is a development number.
-- **v1** (143 public invoices, [heldout/manifest.json](heldout/manifest.json)) was scored once on v0.3.0: 369 / 714 fields (51.7%), 7 `ok` but wrong. On it, v0.5.0 gets 595 / 714 fields (83.3%), dates 136 / 143, 0 `ok` but wrong. 81 of its documents now return `MISMATCH`: on each, the page reading and the embedded XML disagree on at least one key field. This is development data and overstates accuracy.
+- **v1** (143 public invoices, [heldout/manifest.json](heldout/manifest.json)) was scored once on v0.3.0: 369 / 714 fields (51.7%), 7 `ok` but wrong. On it, v0.6.0 gets 667 / 714 fields (93.4%), 85 documents fully correct, 0 `ok` but wrong; 15 documents return `MISMATCH` (the page reading and the embedded XML disagree on at least one key field). Its subtotal misses were used to build v0.6.0, so this is development data and overstates accuracy.
 
 ### Development set (not a claim)
 
-While building 0.2.0 the parser was tuned on the 11 invoices in `tests/real/` (from [invoice2data](https://github.com/invoice-x/invoice2data)'s `tests/compare` folder, MIT, Copyright (c) 2015 Manuel Riel; see [the license copy](tests/real/LICENSE-invoice2data.md)). `python scripts/benchmark_real.py` still passes 10 of 11 on them, but that is a regression guard for files the parser was written against. It says nothing about unseen invoices; use the held-out v3 table above.
+While building 0.2.0 the parser was tuned on the 11 invoices in `tests/real/` (from [invoice2data](https://github.com/invoice-x/invoice2data)'s `tests/compare` folder, MIT, Copyright (c) 2015 Manuel Riel; see [the license copy](tests/real/LICENSE-invoice2data.md)). `python scripts/benchmark_real.py` still passes 10 of 11 on them, but that is a regression guard for files the parser was written against. It says nothing about unseen invoices; use the held-out v4 table above.
 
 ## Compared with invoice2data
 
@@ -144,7 +145,7 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 
 ## Limitations
 
-- **Reliable only on layouts similar to the samples.** On the held-out set v3 (24 unseen invoices, half of them synthetic), 73.3% of fields were right but only 2 documents were fully correct and line items were right on 4 of 23 (see [Benchmark](#benchmark)). Field and table detection is heuristic, so check every document. Czech, Portuguese, Italian and Spanish column headers are not supported.
+- **Reliable only on layouts similar to the samples.** On the held-out set v4 (23 unseen invoices, 14 of them synthetic), 82.6% of fields were right, 11 documents were fully correct and line items were right on 16 of 23 (see [Benchmark](#benchmark)). One of the three synthetic layouts failed completely (no labelled invoice number, letter-spaced headers). Field and table detection is heuristic, so check every document.
 - Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS`. Examples from the development set:
   - `AmazonWebServices.pdf`: charges are listed under service headings with no table header, so 0 of 4 items are found.
   - `free_fiber.pdf` (French telecom bill): number, date, total, subtotal and currency are correct, but its charges sit in a summary block with no recognizable item header, so it returns `NO_ROWS`. invoice2data lists no line items for this file either, so the benchmark does not count it as a miss, but you get no line items from it.

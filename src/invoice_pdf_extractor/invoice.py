@@ -35,24 +35,30 @@ INVOICE_HINTS = re.compile(
 _COLS = [
     # longest aliases first inside each group; German compounds are listed in full because
     # "Nettobetrag" does not contain the word "betrag" at a word boundary
-    ("amount", r"line\s*total|line\s*amount|ext(?:ended|\.)?\s*(?:price|amount)|total\s+(?:ht|net|ttc)|"
+    ("amount", r"total\s+price(?:\s+with\s+tax)?|celkov[áa]\s+cena(?:\s+s\s+dan[íi])?|celkem|"
+               r"pre[çc]o\s+total|valor\s+total|importe(?:\s+total)?|importo(?:\s+totale)?|"
+               r"line\s*total|line\s*amount|ext(?:ended|\.)?\s*(?:price|amount)|total\s+(?:ht|net|ttc)|"
                r"nettobetrag|bruttobetrag|gesamtbetrag|gesamtpreis|gesamt|positionsbetrag|positionssumme|"
                r"zeilenbetrag|zeilensumme|betrag(?:\s+(?:netto|brutto|eur|€))?|summe|"
                r"montant(?:\s+(?:ht|ttc|total))?|prix\s+total(?:\s+ht)?|total|amount|"
                r"bedrag(?:\s+(?:excl|incl)\.?)?|totaal|prijs\s+incl\.?(?:\s*btw)?|price\s+incl\.?|"
                r"сумма(?:\s+(?:с|без)\s+ндс)?|стоимость|сомасы|құны"),
-    ("price", r"unit\s*price|price\s+per\s+unit|price|nettopreis|einzelpreis|st[üu]ckpreis|e-?preis|"
+    ("price", r"unit\s*price|price\s+per\s+(?:unit|one)|cena\s+za\s+(?:jednotku|m\.?\s*j\.?)|jedn\.?\s*cena|cena|"
+              r"pre[çc]o\s+unit[áa]rio|valor\s+unit[áa]rio|pre[çc]o|precio(?:\s+unitario)?|prezzo(?:\s+unitario)?|price|nettopreis|einzelpreis|st[üu]ckpreis|e-?preis|"
               r"preis(?:\s*(?:/|pro|je)\s*(?:einheit|stk\.?|st[üu]ck))?|vk-preis|"
               r"prix\s+unitaire(?:\s+ht)?|prix(?:\s+u\.?)?|p\.\s*u\.(?:\s*ht)?|pu\s+ht|"
               r"prijs(?:\s+per\s+(?:stuk|eenheid))?|stuksprijs|eenheidsprijs|rate|"
               r"цена(?:\s+за\s+ед\.?(?:иницу)?)?|тариф|бағасы"),
-    ("qty", r"qty|quantity|aantal|hoeveelheid|menge|anzahl|st[üu]ck|stk\.?|nombre|qt[ée]|quantit[ée]|"
+    ("qty", r"jednotek|mno[žz]stv[íi]|po[čc]et|unidades|quantidade|qtde?\.?|cantidad|quantit[àa]|"
+            r"qty|quantity|aantal|hoeveelheid|menge|anzahl|st[üu]ck|stk\.?|nombre|qt[ée]|quantit[ée]|"
             r"кол-?во|количество|саны|units?|nights?|hours?"),
-    ("desc", r"description|omschrijving|artikelbeschreibung|leistungsbeschreibung|beschreibung|"
+    ("desc", r"produit|prodotto|producto|popis|polo[žz]ka|descri[çc][ãa]o|descripci[óo]n|descrizione|concepto|produto|"
+             r"description|omschrijving|artikelbeschreibung|leistungsbeschreibung|beschreibung|"
              r"bezeichnung|artikelbezeichnung|leistung|d[ée]signation|libell[ée]|"
              r"artikel|article|product|produkt|item|service|title|"
              r"наименование(?:\s+товара)?|описание|товары?(?:\s*\(работы,\s*услуги\))?|атауы"),
     ("other", r"tax(?:\(%\))?|taxes|vat(?:\s*%)?|btw(?:\s*%)?|mwst\.?(?:\s*%)?|ust\.?(?:\s*%)?|"
+              r"dph|iva|taxe|sazba(?:\s+dph)?|"
               r"steuersatz|steuer|tva(?:\s*%)?|taux|ндс|ққс|disc\.?\s*%?|discount|rabatt\s*%?|korting|"
               r"pos\.?|position|nr\.?|no\.|sku|code|unit|einheit|me|art\.?-?nr\.?|r[ée]f\.?|"
               r"ед\.?\s*изм\.?|өлш\.?|%"),
@@ -70,10 +76,14 @@ _INV_NO_LABELS = [
     r"rechnungs\s*(?:nummer|nr\.?)|rechnung\s*(?:nr\.?|nummer)",
     r"facture\s*n[°ºo]\.?|n[°ºo]\s*(?:de\s*)?facture",
     r"сч[её]т(?:-фактура)?(?:\s+на\s+оплату)?\s*№|инвойс\s*№|шот-фактура\s*№|(?:төлем\s+)?шоты?\s*№",
+    r"(?:da[ňn]ov[ýy]\s+doklad|faktura|doklad)\s*(?:č\.|č[íi]slo)|č[íi]slo\s+(?:faktury|dokladu)",
+    r"(?:fatura|factura|fattura|nota\s+fiscal)\s*(?:num\.?|n[úu]mero|numero|nr\.?|n\.?\s?[º°o]\.?|n\.)(?=\s*[:#]?\s*[A-Za-z]*[-/]?\d)",
+    r"n[úu]mero\s+(?:de\s+|da\s+)?(?:la\s+)?(?:factura|fatura)|numero\s+(?:della\s+)?fattura|n\.\s*fattura|n[º°]\s*(?:de\s+)?factura",
     r"bill\s*(?:no\.?|number)|receipt\s*(?:no\.?|number|#)|document\s*(?:no\.?|number)",
     r"\b(?:factuur|invoice|rechnung|facture|gutschrift|avoir)\b(?!\s*(?:datum|date|totaal|total|adres|address|amount|bedrag|betrag))",
     r"booking\s*id|order\s*(?:no\.?|number|id)",
     r"(?<![\w.\-])(?:nr|no|n[°º])\.(?=\s*[A-Za-z]*\d)",
+    r"(?<![\w.\-])n[°º](?=\s*[A-Za-z]*[-/]?\d)",
     r"^\s*#",
 ]
 _DATE_LABELS = [
@@ -89,8 +99,9 @@ _DATE_LABELS = [
     r"migration|protection|sheet|center|centre|privacy|processing))(?=\s*[:.\-]?\s*(?:\d|[«\"]|" + _WORD + r"\s+\d))",
 ]
 _SUBTOTAL = re.compile(
-    r"\b(sub-?\s?tota?al|total\s+ht|montant\s+(?:eur\s+)?ht|total\s+(?:excl\.?|excluding|before\s+tax|net)|"
-    r"exclusief\s+btw|excl\.?\s+btw|totaal\s+excl\.?|netto(?:betrag)?|nettosumme|zwischensumme|"
+    r"\b(sub-?\s?tota?al|net\s+total(?:\s+amount)?|bez\s+dph|z[áa]klad\s+dan[ěe]|base\s+imponible|imponibile|"
+    r"total\s+(?:sem|sin|senza)\s+(?:impostos?|iva|impuestos)|invoice\s+taxable\s+amount|total\s+ht|montant\s+(?:eur\s+)?ht|total\s+(?:excl\.?|excluding|before\s+tax|net)|"
+    r"exclusief\s+btw|excl\.?\s+btw|totaal\s+excl\.?|(?<!tagen )(?<!tage )netto(?:betrag)?(?!\s+(?:bis|innerhalb|ab|zahlbar|kasse))|nettosumme|zwischensumme|"
     r"untaxed|(?:rechnungs|gesamt)?summe\s+(?:ohne|exkl\.?|excl\.?)\s+(?:ust|mwst)\.?|summe\s+netto|"
     r"gesamtbetrag\s+netto|total\s+hors\s+taxes?|total\s+excl\.?\s+(?:vat|tax)|"
     r"сумма\s+без\s+ндс|итого\s+без\s+ндс|барлығы\s+ққс-сыз)(?!\w)",
@@ -98,7 +109,9 @@ _SUBTOTAL = re.compile(
 )
 # invoice total (this invoice, VAT included)
 _TOTAL_INVOICE = re.compile(
-    r"\b(grand\s+total|invoice\s+total|total\s+(?:incl\.?|including)\s+(?:vat|tax)|total\s+amount(?!\s+due)|"
+    r"\b(grand\s+total|gross\s+total(?:\s+amount)?|celkem\s+s\s+dph|celkem\s+v[čc]etn[ěe]\s+dph|"
+    r"total\s+(?:da\s+)?fatura|total\s+(?:de\s+la\s+)?factura|totale\s+(?:fattura|documento)|importe\s+total|total\s+con\s+iva|"
+    r"invoice\s+total|total\s+(?:incl\.?|including)\s+(?:vat|tax)|total\s+amount(?!\s+due)|"
     r"factuur\s*totaal|totaal\s+incl\.?(?:\s+btw)?|total\s+ttc|montant\s+ttc|montant\s+total(?:\s+ttc)?|"
     r"total\s+g[ée]n[ée]ral|rechnungsbetrag|gesamtbetrag(?!\s+(?:der|netto))|bruttobetrag|endbetrag|"
     r"(?:rechnungs|gesamt)?summe\s+(?:inkl\.?|mit|incl\.?)\s+(?:ust|mwst)\.?|(?:rechnungs|gesamt)summe\s+brutto|"
@@ -107,7 +120,8 @@ _TOTAL_INVOICE = re.compile(
 )
 # amount to pay (may include previous balance, prepayments or deductions)
 _TOTAL_DUE = re.compile(
-    r"\b(total\s+amount\s+due|amount\s+due|total\s+due|balance\s+due|amount\s+payable|total\s+to\s+pay|"
+    r"\b(total\s+amount\s+due|amount\s+due|total\s+payable(?:\s+amount)?|celkem\s+k\s+[úu]hrad[ěe]|k\s+[úu]hrad[ěe]|"
+    r"total\s+a\s+pagar|totale\s+da\s+pagare|montant\s+[àa]\s+payer|total\s+due|balance\s+due|amount\s+payable|total\s+to\s+pay|"
     r"te\s+betalen|somme\s+[àa]\s+payer|net\s+[àa]\s+payer|reste\s+[àa]\s+payer|zahlbetrag|zu\s+zahlen(?:der\s+betrag)?|"
     r"f[äa]lliger\s+betrag|итого\s+к\s+оплате|всего\s+к\s+оплате|к\s+оплате|барлығы\s+төлеуге|төлеуге)\b",
     re.IGNORECASE,
@@ -118,10 +132,11 @@ _CREDIT_NOTE = re.compile(
     r"creditnota|creditfactuur|кредит-?нота)\b",
     re.IGNORECASE,
 )
-_TOTAL_WEAK = re.compile(r"\b(total|totaal|gesamt|summe|итого|всего|барлығы)\b", re.IGNORECASE)
-_VAT = re.compile(r"\b(vat|tax|btw|mwst|ust|tva|gst|ндс|qqs|ққс)(?!\w)(?!-)", re.IGNORECASE)
+_TOTAL_WEAK = re.compile(r"\b(total|totaal|totale|gesamt|summe|celkem|итого|всего|барлығы)\b", re.IGNORECASE)
+_VAT = re.compile(r"\b(vat|tax|btw|mwst|ust|tva|gst|dph|iva|steuerbetrag|mehrwertsteuer|ндс|qqs|ққс)(?!\w)(?!-)", re.IGNORECASE)
 _VAT_NOT = re.compile(
-    r"(excl|incl|exclusief|inclusief|number|nummer|n[°o]|id\b|reg|code|tin\b|registration|"
+    r"(with\s+(?:tax|vat)|\bs\s+dph|bez\s+dph|taxable|imponibile|imponible|"
+    r"excl|incl|exclusief|inclusief|number|nummer|n[°o]|id\b|reg|code|tin\b|registration|"
     r"invoice|identification|ohne|zone|итого|всего|барлығы|\bс\s+ндс|без\s+ндс|к\s+оплате)", re.IGNORECASE)
 _ANY_TOTAL = re.compile(f"{_SUBTOTAL.pattern}|{_TOTAL_STRONG.pattern}|{_TOTAL_WEAK.pattern}", re.IGNORECASE)
 
@@ -133,7 +148,7 @@ PARTY = re.compile(
 
 _PERCENT = re.compile(r"^-?\d+(?:[.,]\d+)?\s?%$")
 _QTY_UNIT = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s*([A-Za-zА-Яа-я]{1,6}\.?)$")
-_MONEY_HINT = re.compile(r"[₸$€₽£¥₹]|\b(?:USD|EUR|KZT|RUB|GBP|CNY|INR|Rs)\b|\d[.,]\d{2}(?!\d)")
+_MONEY_HINT = re.compile(r"[₸$€₽£¥₹]|\b(?:USD|EUR|KZT|RUB|GBP|CNY|INR|BRL|CZK|SAR|PLN|CHF|Rs)\b|K[čc](?!\w)|z[łl](?!\w)|\d[.,]\d{2}(?!\d)")
 
 
 def looks_like_invoice(text: str) -> int:
@@ -215,11 +230,13 @@ def _number_after(line: str, m: re.Match) -> Optional[float]:
             tail = txt[m.end() - s:]
             for mm in re.finditer(r"[₸$€₽£¥₹]?\s?-?\d[\d.,\s]*\d(?:\s?[₸$€₽£¥₹])?|[₸$€₽£¥₹]\s?\d", tail):
                 tok = mm.group().strip()
+                if re.fullmatch(r"\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{4}-\d{2}-\d{2}", tok.rstrip(".,")):
+                    continue  # a date in a sentence ("netto bis 04.04.2018") is not an amount
                 if _is_money(tok) and not re.match(r"\s*%", tail[mm.end():]):
                     in_cell = parse_number(tok)
                     break
             continue
-        if _PERCENT.match(txt) or re.fullmatch(r"\d{1,2}[./]\d{1,2}[./]\d{2,4}", txt.strip()):
+        if _PERCENT.match(txt) or re.fullmatch(r"\d{1,2}[./]\d{1,2}[./]\d{2,4}", txt.strip()) or txt.strip() in ("=", ":", "-") or re.fullmatch(r"(?:EUR|USD|GBP|CHF|CZK|PLN|BRL|SAR|KZT|RUB)\.?|[€$£]", txt.strip()):
             continue
         value = parse_number(txt)
         if value is not None:
@@ -318,6 +335,7 @@ def _is_numeric_cell(cell: str) -> bool:
 
 _TABLE_END = re.compile(
     r"^\s*(umsatzsteuer|steuer)?aufschl[üu]sselung|^\s*belegsummen|^\s*positionssumme|^\s*(?:vat|tax)\s+(?:summary|breakdown|analysis)|"
+    r"^\s*breakdown\s+(?:vat|tax)|^\s*rozpis\s+dph|"
     r"^\s*r[ée]capitulatif|^\s*d[ée]tail\s+(?:de\s+la\s+)?tva|^\s*btw-?(?:specificatie|overzicht)|^\s*totaux|"
     r"steuerbetrag|basisbetrag|tax\s+amount|taxable\s+amount|montant\s+tva|base\s+ht|btw-?bedrag|"
     r"^\s*zahlungsbedingungen|^\s*payment\s+terms|^\s*bankverbindung|^\s*bank\s+details|^\s*iban\b",
@@ -351,6 +369,8 @@ def _parse_items(lines: list[str]) -> list[dict]:
         if _ANY_TOTAL.search(first_text) or (_VAT.search(first_text) and not _VAT_NOT.search(first_text)):
             if _TOTAL_STRONG.search(first_text) or (_TOTAL_WEAK.search(first_text) and not _SUBTOTAL.search(first_text)):
                 done = True
+            elif items and _SUBTOTAL.search(first_text) and not re.match(r"\s*sub-?\s?tota?al\b", first_text, re.IGNORECASE):
+                done = True  # a net-total line ("Gesamtbetrag Netto") closes the table; "Subtotal" may close a section only
             continue
         desc_start = min((c[0] for c in cols if c[2] == "desc"), default=0)
         desc_end = max((c[1] for c in cols if c[2] == "desc"), default=0)
@@ -545,7 +565,8 @@ def _find_invoice_date(lines: list[str], text: str, invoice_no: Optional[str]) -
 
 
 def parse_invoice(text: str) -> dict:
-    lines = [ln.rstrip() for ln in text.splitlines()]
+    # no-break spaces inside labels ("Rechnungssumme ohne USt.") would split a label into cells
+    lines = [ln.replace("\u00a0", " ").replace("\u202f", " ").rstrip() for ln in text.splitlines()]
 
     invoice_no = _find_labelled(lines, _INV_NO_LABELS, _accept_invoice_no)
     invoice_date, date_labelled, date_issues = _find_invoice_date(lines, text, invoice_no)
@@ -590,11 +611,19 @@ def parse_invoice(text: str) -> dict:
             vat = b
     if subtotal is None and total is not None and vat is not None:
         subtotal = round(total - vat, 2)
+    items = _parse_items(lines)
+
+    # no subtotal label and no VAT amount next to a label: when the line amounts add up to less
+    # than the total (VAT shown only per line or in a rate table), the net lines are the subtotal.
+    # This is a derived value, so the document is flagged.
+    subtotal_from_lines = None
+    if subtotal is None and total is not None and vat is None and not vats and items:
+        net = round(sum(i["amount"] for i in items if not i.get("included")), 2)
+        if abs(net - total) > 0.05 and 0 < net < total <= net * 1.3:
+            subtotal = subtotal_from_lines = net
     if subtotal is None and total is not None and vat is None and not vats:
         # no tax amount anywhere on the document: the untaxed amount equals the total
         subtotal = total
-
-    items = _parse_items(lines)
 
     # credit notes: amounts are reported as positive magnitudes (EN 16931), flagged by document_kind
     head = "\n".join(lines[:40])
@@ -629,6 +658,8 @@ def parse_invoice(text: str) -> dict:
     if subtotal is not None and vat is not None and total is not None:
         if abs(round(subtotal + vat, 2) - round(total, 2)) > 0.05:
             issues.append(f"subtotal + VAT ({round(subtotal + vat, 2)}) != total ({total})")
+    if subtotal_from_lines is not None:
+        issues.append(f"no subtotal label: subtotal {subtotal_from_lines} is the sum of the lines; VAT amount not found")
     if total is None:
         issues.append("total not found")
     # fail closed: the key fields must be there before a document can be ok
