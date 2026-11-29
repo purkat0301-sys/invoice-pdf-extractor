@@ -163,4 +163,29 @@ Manifest: [`heldout4/manifest.json`](heldout4/manifest.json), SHA256 `cd74a00d0a
 - **Group A, 9 public samples** with an embedded CII or UBL XML as ground truth, from 6 GitHub repositories that were never used before: Affliq/en16931 (4), Docentric/docentric-e-invoice-validator, audrenbdb/facturx, ipax77/BeInX, kutec-na/xrechnung, phax/phorm (1 each). Every repository scanned for v3, the v2 sources and ZUGFeRD/corpus (source of the first set) are excluded, as are files, sellers and PDF generators seen in the first set, v2, v3 or the dev files.
 - **Group B, 14 synthetic invoices** rendered with three Typst Universe templates that were never used before: invoice-maker 1.1.0 (ISC; en, de, es, it), ledger-rail 0.1.0 (MIT AND MIT-0; en, nl, fr) and rubrol-invoice 0.1.0 (Apache-2.0; en). Ground truth is the input data. InvoiceGenerator, the v3 synthetic layout, is not used.
 - Caveats, known before scoring: the Spanish, Italian, Dutch and French labels in group B were written by the set builder through the templates' translation hooks, and the builder read the template source. There are still no Russian or Kazakh invoices.
-- Not scored yet. It will be scored once, at the end of the v0.6.0 work.
+- Scored once on 2026-11-29 (UTC+8), after the v0.6.0 code commit (ba7f313):
+
+| Held-out v4, 23 documents | v0.5.0 | v0.6.0 |
+|---|---|---|
+| Invoice number | 12 / 23 | 17 / 23 |
+| Invoice date | 22 / 23 | 22 / 23 |
+| Currency | 23 / 23 | 23 / 23 |
+| Total | 13 / 23 | 14 / 23 |
+| Subtotal | 15 / 23 | 19 / 23 |
+| **All fields** | **85 / 115 (73.9%)** | **95 / 115 (82.6%)** |
+| Fully correct documents | 5 | 11 |
+| Line items correct | 6 / 23 | 16 / 23 |
+| `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 9 / 1 | 5 / 11 / 5 / 2 |
+| `ok` but wrong | 0 | 0 |
+
+By part (v0.6.0): the 9 public samples 35 / 45 fields, 3 fully correct; the 14 synthetic documents 60 / 70 fields, 8 fully correct. The 4 Spanish and Italian synthetic documents use labels written by the set builder that v0.6.0 also added (10 / 20 fields on v0.5.0, 18 / 20 on v0.6.0); without them the set scores 77 / 95 (81.1%) on v0.6.0 and 75 / 95 (78.9%) on v0.5.0. The 4 ledger-rail documents returned no line items, no invoice number and a wrong total (unlabelled number, letter-spaced header and "Total due" label in the text layer).
+
+## v0.6.0 on the development sets (not claims)
+
+| Set | v0.5.0 fields | v0.6.0 fields | v0.6.0 fully correct | `ok` but wrong |
+|---|---|---|---|---|
+| v1, 143 documents | 595 / 714 | 667 / 714 | 85 | 0 |
+| v2, 23 documents | 108 / 115 | 108 / 115 | 9 | 0 |
+| v3, 24 documents | 88 / 120 | 120 / 120 | 18 | 0 |
+
+v3 reaching 120 / 120 is the expected result of tuning on it, not an accuracy figure.

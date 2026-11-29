@@ -7,11 +7,12 @@
     python scripts/benchmark_heldout.py --set heldout2 [--json results.json]
 
 The first set ("heldout", 143 documents) was used for development from v0.4.0 on and is now a
-regression set. "heldout2" (23 documents) was scored once on v0.4.0 and is now a development set too.
-The current held-out number comes from "heldout3" (24 documents, multi-language, frozen 2026-11-29 08:01 UTC+8):
+regression set. "heldout2" (23 documents, scored once on v0.4.0) and "heldout3" (24 documents, scored once
+on v0.5.0) are development sets now. The current held-out number comes from "heldout4" (23 documents,
+EN/DE/FR/ES/IT/NL, frozen 2026-11-29 08:30 UTC+8, scored once on v0.6.0):
 
-    python heldout3/fetch.py
-    python scripts/benchmark_heldout.py --set heldout3 [--json results.json]
+    python heldout4/fetch.py
+    python scripts/benchmark_heldout.py --set heldout4 [--json results.json]
 
 Read-only with respect to the manifest. Nothing here was used to tune the parser.
 """
@@ -22,8 +23,8 @@ from invoice_pdf_extractor import extract_path
 
 ROOT = Path(__file__).resolve().parent.parent
 SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout"
-if SET not in ("heldout", "heldout2", "heldout3"):
-    sys.exit("--set must be heldout, heldout2 or heldout3")
+if SET not in ("heldout", "heldout2", "heldout3", "heldout4"):
+    sys.exit("--set must be heldout, heldout2, heldout3 or heldout4")
 manifest = ROOT / SET / "manifest.json"
 files = ROOT / SET / "files"
 out = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
