@@ -8,6 +8,7 @@ This is the only accuracy measurement in this repository that was not used for d
 2. After the manifest was frozen nothing in `invoice.py`, `numbers.py` or the document classifier was changed. The extractor that was scored is commit `a76ffcd` (v0.3.0).
 3. Only clearly licensed documents are in the headline numbers. Documents with an unclear licence were scored privately and are not listed or published here.
 4. Failures are reported as they are. If a later change improves a number, it must be re-measured on a new set; this one is now spent.
+5. **Labels come only from independent sources.** The ground truth of a hidden test set is either the XML embedded in a public ZUGFeRD / Factur-X / UBL file, or third-party ground truth. It is never a label, template translation or expected value written by the person who writes the parser. Synthetic documents are allowed only when a third party's own template and labels are used unchanged; labels the set builder supplies himself (as for the Spanish, Italian, Dutch and French synthetic documents of v4) put a document outside the headline number.
 
 Frozen on 2026-11-29 (Asia/Shanghai, UTC+8). SHA256 of [heldout/manifest.json](heldout/manifest.json) (the 143 published entries): `a640cb4750b246d2ccaa8d9f837c952e58d69e62d698e1b9aabb0daf7eb02e8b`. The full manifest before the 2 private entries were removed had SHA256 `ebeb3b3375e8455ae5d21c7d38ab9920169922c92c60df496e55188f08c70b59`.
 
@@ -163,7 +164,26 @@ Manifest: [`heldout4/manifest.json`](heldout4/manifest.json), SHA256 `cd74a00d0a
 - **Group A, 9 public samples** with an embedded CII or UBL XML as ground truth, from 6 GitHub repositories that were never used before: Affliq/en16931 (4), Docentric/docentric-e-invoice-validator, audrenbdb/facturx, ipax77/BeInX, kutec-na/xrechnung, phax/phorm (1 each). Every repository scanned for v3, the v2 sources and ZUGFeRD/corpus (source of the first set) are excluded, as are files, sellers and PDF generators seen in the first set, v2, v3 or the dev files.
 - **Group B, 14 synthetic invoices** rendered with three Typst Universe templates that were never used before: invoice-maker 1.1.0 (ISC; en, de, es, it), ledger-rail 0.1.0 (MIT AND MIT-0; en, nl, fr) and rubrol-invoice 0.1.0 (Apache-2.0; en). Ground truth is the input data. InvoiceGenerator, the v3 synthetic layout, is not used.
 - Caveats, known before scoring: the Spanish, Italian, Dutch and French labels in group B were written by the set builder through the templates' translation hooks, and the builder read the template source. There are still no Russian or Kazakh invoices.
+- **Headline (clean) result: v0.6.0 scores 77 / 95 fields (81.1%) on the 19 documents without the 4 Spanish and Italian synthetic ones whose labels the set builder wrote** (rule 5 above). Clean subset = every document of the manifest except the files whose manifest group is `B:invoice-maker-es` or `B:invoice-maker-it`. The all-23 figure below (95 / 115, 82.6%) is secondary and inflated by those 4 documents.
 - Scored once on 2026-11-29 (UTC+8), after the v0.6.0 code commit (ba7f313):
+
+Clean subset, 19 documents (headline):
+
+| Held-out v4, 19 documents | v0.5.0 | v0.6.0 |
+|---|---|---|
+| Invoice number | 12 / 19 | 13 / 19 |
+| Invoice date | 18 / 19 | 18 / 19 |
+| Currency | 19 / 19 | 19 / 19 |
+| Total | 11 / 19 | 12 / 19 |
+| Subtotal | 15 / 19 | 15 / 19 |
+| **All fields** | **75 / 95 (78.9%)** | **77 / 95 (81.1%)** |
+| Fully correct documents | 5 | 9 |
+| Line items correct | 6 / 19 | 12 / 19 |
+| `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 5 / 1 | 3 / 9 / 5 / 2 |
+| `ok` but wrong | 0 | 0 |
+
+All 23 documents (secondary, not a headline):
+
 
 | Held-out v4, 23 documents | v0.5.0 | v0.6.0 |
 |---|---|---|

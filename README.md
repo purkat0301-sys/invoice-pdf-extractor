@@ -85,27 +85,31 @@ A document is only called a bank statement when it carries an explicit statement
 
 ## Benchmark
 
-**Held-out result (set v4: 23 invoices in English, German, French, Spanish, Italian and Dutch, frozen before any v0.6.0 change and scored once): 82.6% of fields correct (95 / 115), 11 of 23 documents fully correct, line items right on 16 of 23. 5 documents were `ok` and all 5 were right.** That is the number to expect from a layout the tool has not seen, with the caveats below. It is a small set and most of it is synthetic, so treat it as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
+**Held-out result (set v4, scored once on v0.6.0, frozen before any v0.6.0 change): 77 of 95 fields correct (81.1%), 9 of 19 documents fully correct, line items right on 12 of 19, 3 documents `ok` and all 3 right.** This is the clean figure: it leaves out the 4 Spanish and Italian synthetic invoices whose labels I wrote myself, because some of those labels were also added to the parser in the same round. The figure on all 23 documents, 95 of 115 (82.6%), is secondary and inflated by those 4 documents; see the caveats. The set is small, and 11 of its 19 clean documents are synthetic, so treat the number as a rough figure, not a market-wide accuracy. Details, sources and hashes are in [HELDOUT.md](HELDOUT.md).
 
-| Held-out v4, 23 documents | v0.5.0 | v0.6.0 |
+| Held-out v4, 19 documents without the 4 self-labelled ES/IT ones | v0.5.0 | v0.6.0 |
 |---|---|---|
-| Invoice number | 12 / 23 | 17 / 23 |
-| Invoice date | 22 / 23 | 22 / 23 |
-| Currency | 23 / 23 | 23 / 23 |
-| Total (grand total, not amount due) | 13 / 23 | 14 / 23 |
-| Subtotal | 15 / 23 | 19 / 23 |
-| **All fields** | **85 / 115 (73.9%)** | **95 / 115 (82.6%)** |
-| Line items correct (count and every amount) | 6 / 23 | 16 / 23 |
-| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 9 / 1 | 5 / 11 / 5 / 2 |
+| Invoice number | 12 / 19 | 13 / 19 |
+| Invoice date | 18 / 19 | 18 / 19 |
+| Currency | 19 / 19 | 19 / 19 |
+| Total (grand total, not amount due) | 11 / 19 | 12 / 19 |
+| Subtotal | 15 / 19 | 15 / 19 |
+| **All fields** | **75 / 95 (78.9%)** | **77 / 95 (81.1%)** |
+| Documents fully correct | 5 / 19 | 9 / 19 |
+| Line items correct (count and every amount) | 6 / 19 | 12 / 19 |
+| Status `ok` / `NEEDS_REVIEW` / `NO_ROWS` / `MISMATCH` | 3 / 10 / 5 / 1 | 3 / 9 / 5 / 2 |
 | Documents `ok` but wrong | 0 | 0 |
+
+Secondary figure, not a headline: on all 23 documents v0.6.0 gets 95 / 115 fields (82.6%), 11 documents fully correct, line items right on 16 of 23, against 85 / 115 (73.9%), 5 and 6 for v0.5.0. The 4 Spanish and Italian documents went from 10 / 20 to 18 / 20 fields, which is most of the difference.
 
 Caveats, read before relying on the number:
 
-- **Most of the set is synthetic.** 9 documents are public samples whose ground truth is their embedded CII or UBL XML (6 repositories, never used before; English, German and French). On those 9, 35 / 45 fields were right and 3 documents were fully correct. The other 14 were rendered for this test with three third-party [Typst](https://typst.app/universe) invoice templates (invoice-maker, ledger-rail, rubrol-invoice) and random data; on those, 60 / 70 fields were right and 8 documents were fully correct.
-- **The Spanish, Italian, Dutch and French labels in the synthetic part were written by the same developer who wrote the v0.6.0 parser changes,** through the templates' translation hooks, before the code changes. Some of them (`Número de factura`, `Base imponible`, `Numero fattura`, `Imponibile`) are also among the labels v0.6.0 added. The 4 Spanish and Italian documents went from 10 / 20 to 18 / 20 fields, so they inflate the gain. Without them the set scores 77 / 95 (81.1%) on v0.6.0 and 75 / 95 (78.9%) on v0.5.0.
-- The ledger-rail layout (4 documents: English, Dutch, French) returned no line items, no invoice number and a wrong total: its invoice number has no label, and its table header and "Total due" label come out letter-spaced in the text layer (`D E S C R I P T I O N`), so they are not recognised.
+- **Most of the clean set is synthetic.** 9 documents are public samples whose ground truth is their embedded CII or UBL XML (6 repositories, never used before; English, German and French). On those 9, 35 / 45 fields were right and 3 documents were fully correct. 10 are rendered with three third-party [Typst](https://typst.app/universe) invoice templates (invoice-maker in English and German, ledger-rail in English, Dutch and French, rubrol-invoice in English) and random data; on those, 42 / 50 fields were right and 6 documents were fully correct.
+- **Labels written by me.** The Spanish, Italian, Dutch and French labels of the synthetic part were written by the same developer who wrote the v0.6.0 parser changes, through the templates' translation hooks. The 4 Spanish and Italian documents are excluded from the headline for that reason. The 3 Dutch and French documents (ledger-rail) stay in the clean set, but they scored 0 line items and a wrong total on v0.6.0, so their labels did not help the result.
+- The ledger-rail layout (4 documents: English, Dutch, French; 3 of them in the clean set) returned no line items, no invoice number and a wrong total: its invoice number has no label, and its table header and "Total due" label come out letter-spaced in the text layer (`D E S C R I P T I O N`), so they are not recognised.
 - There are still no Russian, Kazakh, Czech or Portuguese documents in v4. Czech and Portuguese tables were fixed using held-out v3, which is now a development set.
-- Reproduce: `python heldout4/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout4`. Manifest SHA256: `cd74a00d0a1409f55a43a12554d68209c90f2b86f4481b1b48f5413d2850f7b7`.
+- From now on, labels for hidden test sets come only from independent sources (see the rules in [HELDOUT.md](HELDOUT.md)).
+- Reproduce: `python heldout4/fetch.py`, then `python scripts/benchmark_heldout.py --set heldout4` (all 23 documents; the clean subset is listed in HELDOUT.md). Manifest SHA256: `cd74a00d0a1409f55a43a12554d68209c90f2b86f4481b1b48f5413d2850f7b7`.
 
 ### Former held-out sets (now development / regression sets, not claims)
 
@@ -145,7 +149,7 @@ If you process thousands of invoices from the same few suppliers, a tuned invoic
 
 ## Limitations
 
-- **Reliable only on layouts similar to the samples.** On the held-out set v4 (23 unseen invoices, 14 of them synthetic), 82.6% of fields were right, 11 documents were fully correct and line items were right on 16 of 23 (see [Benchmark](#benchmark)). One of the three synthetic layouts failed completely (no labelled invoice number, letter-spaced headers). Field and table detection is heuristic, so check every document.
+- **Reliable only on layouts similar to the samples.** On the held-out set v4 (19 unseen invoices without the self-labelled ones, 10 of them synthetic), 77 of 95 fields (81.1%) were right, 9 documents were fully correct and line items were right on 12 of 19 (see [Benchmark](#benchmark)). One of the three synthetic layouts failed completely (no labelled invoice number, letter-spaced headers). Field and table detection is heuristic, so check every document.
 - Text-layer PDFs only. Line items need a table with a header row; lists without one return `NO_ROWS`. Examples from the development set:
   - `AmazonWebServices.pdf`: charges are listed under service headings with no table header, so 0 of 4 items are found.
   - `free_fiber.pdf` (French telecom bill): number, date, total, subtotal and currency are correct, but its charges sit in a summary block with no recognizable item header, so it returns `NO_ROWS`. invoice2data lists no line items for this file either, so the benchmark does not count it as a miss, but you get no line items from it.
