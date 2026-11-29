@@ -7,6 +7,15 @@ from datetime import date
 from typing import Optional
 
 CURRENCY_MAP = {
+    # multi-letter markers that contain a single-character symbol come first ("R$" before "$")
+    "R$": "BRL",
+    "BRL": "BRL",
+    "KČ": "CZK",
+    "CZK": "CZK",
+    "SAR": "SAR",
+    "PLN": "PLN",
+    "ZŁ": "PLN",
+    "CHF": "CHF",
     "KZT": "KZT",
     "₸": "KZT",
     "ТГ": "KZT",
@@ -30,7 +39,7 @@ CURRENCY_MAP = {
 }
 
 _CURRENCY_RE = re.compile(
-    r"[₸$€₽£¥₹]|\b(?:KZT|USD|EUR|RUB|GBP|CNY|INR|Rs|тг|руб)\b\.?",
+    r"R\$|[₸$€₽£¥₹]|(?<![^\W\d_])(?:KZT|USD|EUR|RUB|GBP|CNY|INR|BRL|CZK|SAR|PLN|CHF|Kč|zł|Rs|тг|руб)(?![^\W\d_])\.?",
     re.IGNORECASE,
 )
 
@@ -79,7 +88,7 @@ _NOT_MONTHS = {"data", "date", "datum", "total", "summe", "fecha"}
 def strip_currency(token: str) -> tuple[str, Optional[str]]:
     found = None
     for raw, code in CURRENCY_MAP.items():
-        if len(raw) == 1:
+        if len(raw) == 1 or not raw.isalpha():
             hit = raw in token
         else:
             hit = re.search(r"(?<![A-Za-zА-Яа-я])" + re.escape(raw) + r"(?![A-Za-zА-Яа-я])", token, re.IGNORECASE)
@@ -138,6 +147,8 @@ def detect_currency(text: str) -> Optional[str]:
     order: list[str] = []
     for raw, code in CURRENCY_MAP.items():
         if len(raw) == 1:
+            n = text.count(raw) - (text.count("R$") if raw == "$" else 0)
+        elif not raw.isalpha():
             n = text.count(raw)
         else:
             n = len(re.findall(r"(?<![A-Za-zА-Яа-я])" + re.escape(raw) + r"(?![A-Za-zА-Яа-я])", text, re.IGNORECASE))

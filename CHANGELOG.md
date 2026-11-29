@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 - 2026-11-29
+
+### Added
+- Line-item tables in Czech and Portuguese (Popis / Jednotek / Cena za jednotku / Celková cena; Descrição / Unidades / Preço unitário / Preço total), plus Spanish and Italian header words. When a table has a net and a gross amount column, the net one is used.
+- Invoice-number labels: `Daňový doklad č.`, `Faktura č.`, `Číslo faktury`, `Fatura num.`, `Factura nº`, `Número de factura`, `Numero fattura`, and a bare `nº 2023-6013`.
+- Currency markers `R$` (BRL), `Kč` (CZK), `SAR`, `PLN` / `zł`, `CHF`. `R$` is no longer counted as US dollars.
+- Totals: `Gross Total`, `Net Total Amount`, `Celkem s DPH`, `Bez DPH`, `Total payable`, `Montant à payer = ...`, `Base imponible`, `Imponibile`, `Steuerbetrag`.
+- Tests: `test_round4_rows_numbers.py`.
+- Held-out set v4 (`heldout4/`, 23 documents, EN/DE/FR/ES/IT/NL, frozen before these changes). Held-out v3 is now a development set.
+
+### Fixed
+- Subtotal: no-break spaces inside a label ("Rechnungssumme ohne USt.") split it into cells, so the subtotal was missed and a VAT amount was read instead. A date inside a sentence ("netto bis 04.04.2018") was read as an amount.
+- "Total with tax" was read as a VAT amount, which made the subtotal 0.
+- When there is no subtotal label and no VAT amount, but the net line amounts add up to less than the total, the line sum is returned as the subtotal and the document is flagged for review.
+- A net-total line ("Gesamtbetrag Netto") now closes the line-item table, so the VAT line below it is not read as an item.
+
 ## 0.5.0 - 2026-11-29
 
 ### Added
