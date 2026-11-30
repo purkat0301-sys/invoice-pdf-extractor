@@ -57,7 +57,9 @@ def main(argv: list[str] | None = None) -> int:
                     review += 1
                 issues = result.get("validation_issues") or []
                 extra = f" ({'; '.join(issues)})" if issues else ""
-                print(f"{name}: {kind} pages={result['meta']['pages']} rows={n} status={status}{extra}")
+                accts = result.get("accounts")
+                more = f" accounts={len(accts)}" if accts else ""
+                print(f"{name}: {kind} pages={result['meta']['pages']}{more} rows={n} status={status}{extra}")
         docs.append(result)
 
     out = Path(args.out)

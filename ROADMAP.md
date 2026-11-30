@@ -2,7 +2,7 @@
 
 One improvement ships every week.
 
-- **Week 1:** multi-page and multi-account statements in one file; clearer per-row failure reasons in the XLSX.
-- **Week 2:** `--format xero` and `--format qbo` CSV exports for bank imports.
-- **Week 3:** local HTTP API (`invoice-pdf serve`) for scripts and no-code tools.
+- **Done in 0.7.0 (2026-11-30):** multi-account statements in one file; per-row failure reasons (`issue` column). Multi-page tables were already supported.
+- **Next week:** `--format xero` and `--format qbo` CSV exports for bank imports.
+- **After that:** local HTTP API (`invoice-pdf serve`) for scripts and no-code tools.
 - **Next:** Russian and Kazakh bank-statement layouts; line items without a header row (such as the AWS sample).

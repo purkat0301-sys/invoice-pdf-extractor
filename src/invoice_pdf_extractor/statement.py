@@ -116,9 +116,108 @@ def _parse_tx(line: str) -> Optional[dict]:
     }
 
 
+_ACCT_NO_RE = re.compile(
+    r"(?:account|iban|сч[её]т|шот)\s*(?:no\.?|number|№)?\s*[:#]\s*([A-Z0-9][A-Z0-9 \-]{5,})", re.I)
+
+
+def _account_on_line(line: str) -> Optional[str]:
+    """Account identifier printed on one line: an IBAN, or a labelled number with 6+ digits."""
+    iban = IBAN_RE.search(line.replace(" ", ""))
+    if iban:
+        return iban.group(1)
+    m = _ACCT_NO_RE.search(line)
+    if m:
+        value = re.sub(r"[\s\-]", "", m.group(1))
+        if sum(ch.isdigit() for ch in value) >= 6:
+            return value
+    return None
+
+
+def split_accounts(text: str) -> list[tuple[str, str]]:
+    """Split a statement that covers several accounts into (account, section text) pairs.
+
+    A new section starts on a line that names an account different from the current one,
+    and is kept only when every section has its own opening balance. Returns [] for a
+    single-account statement (the account number repeated in page headers does not split).
+    """
+    lines = text.splitlines()
+    starts: list[tuple[int, str]] = []
+    for i, line in enumerate(lines):
+        acct = _account_on_line(line)
+        if acct and (not starts or starts[-1][1] != acct):
+            starts.append((i, acct))
+    if len({a for _, a in starts}) < 2:
+        return []
+    sections = []
+    for n, (i, acct) in enumerate(starts):
+        begin = 0 if n == 0 else i
+        end = starts[n + 1][0] if n + 1 < len(starts) else len(lines)
+        sections.append((acct, "\n".join(lines[begin:end])))
+    if not all(_has_opening(sec) for _, sec in sections):
+        return []
+    return sections
+
+
+def _has_opening(section: str) -> bool:
+    if statement_table.OPENING_RE.search(section):
+        return True
+    return any(_balance_kind(m.group(1)) == "opening" for m in BAL_RE.finditer(section))
+
+
+_RANK = {"ok": 0, "NEEDS_REVIEW": 1, "NO_ROWS": 2}
+
+
 def parse_statement(text: str, plain_text: Optional[str] = None) -> dict:
     """Parse a statement. `text` is layout-mode text; `plain_text` (optional) is used by the
-    older line-by-line reader when no table header is recognised."""
+    older line-by-line reader when no table header is recognised.
+
+    A file with several accounts (one section per account, each with its own opening
+    balance) is read section by section; see `accounts` in the result."""
+    sections = split_accounts(text)
+    if sections:
+        return _parse_multi(sections)
+    return _parse_single(text, plain_text)
+
+
+def _parse_multi(sections: list[tuple[str, str]]) -> dict:
+    accounts = []
+    header = None
+    for acct, sec in sections:
+        lines = sec.splitlines()
+        found = statement_table.find_header(lines)
+        if found:
+            header = lines[found[0]]
+        elif header:
+            # table header printed once for the whole file: reuse it for this section
+            sec = header + "\n" + sec
+        part = _parse_single(sec, None)
+        part["account"] = acct
+        for tx in part["transactions"]:
+            tx["account"] = acct
+        accounts.append(part)
+    status = max((a["status"] for a in accounts), key=lambda s: _RANK.get(s, 3))
+    issues = [f"account {a['account']}: {msg}" for a in accounts for msg in a["validation_issues"]]
+    holders = {a["account_holder"] for a in accounts if a.get("account_holder")}
+    currencies = {a["currency"] for a in accounts if a.get("currency")}
+    dates = [p for a in accounts if a.get("period") for p in (a["period"]["from"], a["period"]["to"])]
+    return {
+        "doc_type": "bank_statement",
+        "status": status,
+        "account_holder": holders.pop() if len(holders) == 1 else None,
+        "account": "; ".join(a["account"] for a in accounts),
+        "currency": currencies.pop() if len(currencies) == 1 else None,
+        "period": {"from": min(dates), "to": max(dates)} if dates else None,
+        "opening_balance": None,
+        "closing_balance": None,
+        "accounts": [{k: v for k, v in a.items() if k != "transactions"} | {"transactions": len(a["transactions"])}
+                     for a in accounts],
+        "transactions": [tx for a in accounts for tx in a["transactions"]],
+        "validation_ok": status == "ok",
+        "validation_issues": issues,
+    }
+
+
+def _parse_single(text: str, plain_text: Optional[str] = None) -> dict:
     rows = statement_table.read_rows(text)
     if rows:
         opening, closing = statement_table.labelled_balances(text)
@@ -201,15 +300,16 @@ def _finish(text, txs, opening, closing, holder, account) -> dict:
                         abs(round(expected + nxt["amount"], 2) - round(nxt["balance"], 2)) <= 0.05:
                     # the next row continues from the computed balance: only this printed balance is off
                     misprint = True
-                    issues.append(f"tx {i}: printed balance {tx['balance']} looks wrong; "
-                                  f"previous {running} + amount {amt} = {expected} and the next row agrees")
+                    reason = (f"printed balance {tx['balance']} looks wrong; previous {running} + amount {amt}"
+                              f" = {expected} and the next row agrees")
                 else:
-                    issues.append(
-                        f"tx {i}: previous {running} + amount {amt} != printed balance {tx['balance']}"
-                    )
+                    reason = f"previous {running} + amount {amt} != printed balance {tx['balance']}"
+                issues.append(f"tx {i}: {reason}")
                 tx["ok"] = False
+                tx["issue"] = reason
             else:
                 tx["ok"] = True
+                tx["issue"] = ""
             running = expected if misprint else (tx["balance"] if tx["balance"] is not None else expected)
         if closing is not None and abs(round(running, 2) - round(closing, 2)) > 0.05:
             issues.append(f"final running balance ({running}) != closing balance ({closing})")
