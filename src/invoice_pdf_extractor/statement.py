@@ -12,10 +12,27 @@ STATEMENT_HINTS = (
     "bank statement", "account statement", "выписка", "банктік көшірме",
     "statement of account", "opening balance", "closing balance",
     "входящий остаток", "исходящий остаток",
+    "kontoauszug", "umsatzübersicht", "umsatzuebersicht", "rekeningafschrift", "relevé de compte", "releve de compte",
+    "estratto conto", "extracto de cuenta", "kontoutdrag", "шот үзіндісі",
+    "anfangssaldo", "endsaldo", "beginsaldo", "eindsaldo",
+    "бастапқы қалдық", "соңғы қалдық",
+    "extracto bancário", "extracto bancario", "bankafschrift",
+    "account activity", "current account statement",
+    "solde d'ouverture", "solde de clôture", "saldo inicial", "saldo final",
+    "saldo iniziale", "saldo finale", "ingående saldo", "utgående saldo",
+    "saldo de abertura", "остаток на начало", "остаток на конец",
 )
 BAL_RE = re.compile(
-    r"(opening\s+balance|closing\s+balance|входящ\w*\s+остаток|исходящ\w*\s+остаток|"
-    r"начальн\w*\s+остаток|конечн\w*\s+остаток)\s*[:\-]?\s*([^\n]+)",
+    r"(opening\s+balance|closing\s+balance|starting\s+balance|ending\s+balance|"
+    r"входящ\w*\s+остаток|исходящ\w*\s+остаток|"
+    r"начальн\w*\s+остаток|конечн\w*\s+остаток|"
+    r"anfangssaldo|endsaldo|beginsaldo|eindsaldo|"
+    r"бастапқы\s+қалдық|соңғы\s+қалдық|"
+    r"solde\s+d['’]ouverture|solde\s+de\s+cl[ôo]ture|solde\s+initial|solde\s+final|"
+    r"saldo\s+iniziale|saldo\s+finale|saldo\s+di\s+(?:apertura|chiusura)|"
+    r"saldo\s+inicial|saldo\s+final|saldo\s+de\s+(?:apertura|cierre|abertura|encerramento)|"
+    r"ing[åa]ende\s+saldo|utg[åa]ende\s+saldo|"
+    r"остаток\s+на\s+начало(?:\s+периода)?|остаток\s+на\s+конец(?:\s+периода)?)\s*[:\-]?\s*([^\n]+)",
     re.IGNORECASE,
 )
 IBAN_RE = re.compile(r"\b([A-Z]{2}\d{2}[A-Z0-9]{10,30})\b")
@@ -24,12 +41,36 @@ HOLDER_RE = re.compile(r"(account\s+holder|client|клиент|держател�
 
 
 _EXTRA_MARKERS = ("statement", "выписка", "остаток", "үзінді", "қалдық", "kontoauszug", "rekeningafschrift",
-                  "relevé de compte", "releve de compte")
+                  "relevé de compte", "releve de compte", "estratto conto", "extracto de cuenta",
+                  "kontoutdrag", "anfangssaldo", "endsaldo", "beginsaldo", "eindsaldo",
+                  "extracto bancário", "extracto bancario", "bankafschrift",
+                  "account activity", "current account statement")
+
+# Titles that, when they appear at the top of a page, should win over a later
+# "Rechnung" / "factuur" mention in a booking description.
+_STRONG_TITLES = (
+    "bank statement", "account statement", "statement of account",
+    "kontoauszug", "umsatzübersicht", "umsatzuebersicht", "rekeningafschrift", "relevé de compte", "releve de compte",
+    "estratto conto", "extracto de cuenta", "extracto bancário", "extracto bancario",
+    "kontoutdrag", "выписка", "шот үзіндісі", "банктік көшірме",
+    "bankafschrift", "account activity", "current account statement",
+)
 
 
 def has_statement_marker(text: str) -> bool:
     low = text.lower()
     return any(hint in low for hint in STATEMENT_HINTS + _EXTRA_MARKERS)
+
+
+def strong_statement_title(text: str) -> bool:
+    """True when one of the first lines is a statement title, not a mid-page booking word."""
+    lines = [ln.strip().lower() for ln in text.splitlines() if ln.strip()]
+    head = lines[:8]
+    for title in _STRONG_TITLES:
+        for ln in head:
+            if ln == title or ln.startswith(title) or (len(ln) < 40 and title in ln):
+                return True
+    return False
 
 
 def looks_like_statement(text: str) -> int:
@@ -38,20 +79,40 @@ def looks_like_statement(text: str) -> int:
     for hint in STATEMENT_HINTS:
         if hint in low:
             score += 3
+    if strong_statement_title(text):
+        score += 6
     if IBAN_RE.search(text.replace(" ", "")):
         score += 2
-    if re.search(r"\b(debit|credit|дебет|кредит)\b", low):
+    if re.search(
+        r"\b(debit|debet|d[eé]bit[o]?|credit|cr[eé]dit[o]?|дебет|кредит|soll|haben|"
+        r"money\s+out|money\s+in|paid\s+out|paid\s+in|cargo|abono|dare|avere|"
+        r"uitgaven|inkomsten|uttag|ins[aä]ttning)\b",
+        low,
+    ):
         score += 1
-    if re.search(r"\b(opening balance|closing balance|остаток)\b", low):
+    if re.search(
+        r"\b(opening balance|closing balance|starting balance|ending balance|"
+        r"anfangssaldo|endsaldo|beginsaldo|eindsaldo|остаток|қалдық|"
+        r"saldo inicial|saldo final|solde d['’]ouverture|ing[åa]ende saldo)\b",
+        low,
+    ):
         score += 2
     return score
 
 
 def _balance_kind(label: str) -> Optional[str]:
     low = label.lower()
-    if re.search(r"opening|входящ|начальн", low):
+    if re.search(
+        r"opening|starting|входящ|начальн|anfang|begin|бастапқы|"
+        r"ouverture|inicial|iniziale|abertura|ing[åa]ende|на\s+начало",
+        low,
+    ):
         return "opening"
-    if re.search(r"closing|исходящ|конечн", low):
+    if re.search(
+        r"closing|ending|исходящ|конечн|endsaldo|eindsaldo|\bend\b|соңғы|"
+        r"cl[ôo]ture|cierre|finale|encerramento|utg[åa]ende|на\s+конец",
+        low,
+    ):
         return "closing"
     return None
 

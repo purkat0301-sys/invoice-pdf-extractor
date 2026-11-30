@@ -15,12 +15,16 @@ from .numbers import parse_date, parse_number
 
 _KINDS = [
     ("value_date", r"value\s+date|дата\s+обработки|дата\s+проводки|өңдеу\s+күні"),
-    ("date", r"transaction\s+date|posting\s+date|date|дата|күні"),
-    ("debit", r"debit|withdrawals?|расход|дебет|шығыс"),
-    ("credit", r"credit|deposits?|приход|кредит|кіріс"),
+    ("date", r"transaction\s+date|posting\s+date|date|datum|fecha|data|дата|күні"),
+    ("debit", r"debit|debet|d[eé]bit[o]?|withdrawals?|money\s+out|paid\s+out|soll|uitgaven|"
+              r"cargo|dare|uttag|uttak|расход|дебет|шығыс"),
+    ("credit", r"credit|deposits?|d[eé]p[ôo]ts?|money\s+in|paid\s+in|haben|inkomsten|lodgements?|"
+               r"cr[eé]dit[o]?|abono|avere|ins[aä]ttning|приход|кредит|кіріс"),
     ("amount", r"amount|сумма|сома"),
-    ("balance", r"running\s+balance|balance|остаток|сальдо|қалдық"),
-    ("desc", r"description|details|narration|reference|описание(?:\s+операции)?|детали(?:\s+платежа)?|"
+    ("balance", r"running\s+balance|balance|saldo|solde|остаток|сальдо|қалдық"),
+    ("desc", r"description|details|narration|narrative|reference|libell[ée]|concepto|voce|"
+             r"descrizione|descri[çc][ãa]o|buchungs?text|verwendungszweck|beschreibung|"
+             r"omschrijving|beskrivning|meddelande|описание(?:\s+операции)?|детали(?:\s+платежа)?|"
              r"назначение(?:\s+платежа)?|сипаттама|мақсаты"),
 ]
 _HEADER_RE = re.compile("|".join(f"(?P<{k}>{v})" for k, v in _KINDS), re.IGNORECASE)
@@ -30,11 +34,15 @@ _SKIP = re.compile(r"^\s*(page|стр\.?|страница|бет)\s*\d*\s*(of|и
 
 _NUM = r"-?\d[\d.,]*(?:[ \u00a0]\d{3}(?:[.,]\d+)?)*"
 OPENING_RE = re.compile(
-    r"(?:opening\s+balance|balance\s+brought\s+forward|входящ\w*\s+остаток|остаток\s+на\s+начало(?:\s+периода)?|"
-    r"начальн\w*\s+остаток|бастапқы\s+қалдық)\s*[:\-]?\s*(" + _NUM + ")", re.IGNORECASE)
+    r"(?:opening\s+balance|starting\s+balance|balance\s+brought\s+forward|входящ\w*\s+остаток|остаток\s+на\s+начало(?:\s+периода)?|"
+    r"начальн\w*\s+остаток|бастапқы\s+қалдық|anfangssaldo|beginsaldo|"
+    r"solde\s+d['’]ouverture|solde\s+initial|saldo\s+iniziale|saldo\s+inicial|"
+    r"saldo\s+di\s+apertura|saldo\s+de\s+(?:apertura|abertura)|ing[åa]ende\s+saldo)\s*[:\-]?\s*(" + _NUM + ")", re.IGNORECASE)
 CLOSING_RE = re.compile(
     r"(?:closing\s+balance|ending\s+balance|исходящ\w*\s+остаток|остаток\s+на\s+конец(?:\s+периода)?|"
-    r"конечн\w*\s+остаток|соңғы\s+қалдық)\s*[:\-]?\s*(" + _NUM + ")", re.IGNORECASE)
+    r"конечн\w*\s+остаток|соңғы\s+қалдық|endsaldo|eindsaldo|"
+    r"solde\s+de\s+cl[ôo]ture|solde\s+final|saldo\s+finale|saldo\s+final|"
+    r"saldo\s+di\s+chiusura|saldo\s+de\s+(?:cierre|encerramento)|utg[åa]ende\s+saldo)\s*[:\-]?\s*(" + _NUM + ")", re.IGNORECASE)
 HOLDER_RE = re.compile(
     r"(?:account\s+holder|customer|client|клиент|владелец\s+счета|владелец\s+счёта|держатель|шот\s+иесі)"
     r"\s*[:\-]\s*(\S+(?: \S+)*)", re.IGNORECASE)

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-01
+
+### Fixed
+- Invoice numbers: labels such as `Number:`, `Número:`, Kazakh `Нөмір`; hyphenated ids after `No.`; two-token ids such as `FAT 4481`; `Factuurnummer NR-5521` no longer drops the `NR` prefix.
+- Kazakh invoice tables: `сипаттама` as a description header, plus `аралық жиыны` / `төленетін сома` totals.
+- Quantity-first tables (description last) now take money to the left of the description. A singular `Unit` column is no longer treated as quantity (plural `Units` still is). Italian `Q.tà` and `Totale` are recognised.
+- Statement tables: `Money out` / `Money in`, `Paid out` / `Paid in`, `Soll` / `Haben`, and similar debit/credit headers; opening and closing labels including `Anfangssaldo` / `Endsaldo`, `Beginsaldo` / `Eindsaldo`, `Starting balance` / `Ending balance`.
+- Document type: a statement title at the top of the page (Kontoauszug, Rekeningafschrift, Estratto conto, Extracto de cuenta, Relevé de compte, Kontoutdrag, and similar) is classified as a bank statement even when a later booking line contains “Rechnung” or “factuur”.
+
+### Added
+- Tests: `tests/test_layout_fixes.py` for the layouts above.
+
 ## 0.7.0 - 2026-11-30
 
 ### Added
