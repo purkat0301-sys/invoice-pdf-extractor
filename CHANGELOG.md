@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+## 0.7.0 - 2026-11-30
+
+### Added
+- Multi-account statements: a file with several account sections (each naming its own IBAN or account number with 6+ digits, and its own opening balance) is read and balance-checked per account. The result has an `accounts` list (account, holder, currency, period, opening and closing balance, status, issues, number of rows); every transaction carries its `account`, and `documents.csv` / the Documents sheet get one row per account. A table header printed only once is reused for later sections. An account number repeated in page headers does not split the file.
+- Per-row failure reasons: transactions have an `issue` column (empty when the row is fine) in `transactions.csv`, the Transactions sheet and JSON.
+- CLI prints `accounts=N` for multi-account files.
+- Tests: `test_multi_account.py` (text-level and generated-PDF end-to-end).
+
 ### Changed
+- `transactions.csv` gains the `account` and `issue` columns.
 - CI: GitHub Actions are pinned to commit SHAs, and third-party Python packages are installed with `constraints-ci.txt` (exact versions, regenerated with `uv pip compile`). No code change.
 - Held-out v4 headline is now 68 / 80 fields (85.0%) on the 16 documents with independent labels only (the 4 Spanish and Italian and 3 Dutch and French self-labelled synthetics are excluded, per HELDOUT.md rule 5). 85.0% is higher than the previous 19-document figure of 81.1% only because the 3 failing Dutch and French documents were removed. On all 23 documents only 5 reach status `ok`. Seller and buyer extraction is marked experimental.
 

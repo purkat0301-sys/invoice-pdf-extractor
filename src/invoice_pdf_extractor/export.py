@@ -17,7 +17,7 @@ DOC_COLS = [
     "opening_balance", "closing_balance", "xml_mismatch", "validation_ok", "validation_issues", "error",
 ]
 INV_COLS = ["source", "description", "qty", "unit_price", "amount", "included", "ok"]
-TX_COLS = ["source", "date", "description", "debit", "credit", "amount", "balance", "ok"]
+TX_COLS = ["source", "account", "date", "description", "debit", "credit", "amount", "balance", "ok", "issue"]
 
 
 def _issues(doc: dict) -> str:
@@ -53,6 +53,14 @@ def document_row(doc: dict) -> dict:
     }
 
 
+def document_rows(doc: dict) -> list[dict]:
+    """One row per document, or one row per account for a multi-account statement."""
+    if not doc.get("accounts"):
+        return [document_row(doc)]
+    base = {k: v for k, v in doc.items() if k not in ("accounts", "transactions")}
+    return [document_row({**base, **acct}) for acct in doc["accounts"]]
+
+
 def item_rows(doc: dict) -> tuple[str, list[dict]]:
     source = doc.get("source", "")
     if doc.get("doc_type") == "invoice":
@@ -62,7 +70,7 @@ def item_rows(doc: dict) -> tuple[str, list[dict]]:
         return "invoice_lines", rows
     rows = []
     for tx in doc.get("transactions") or []:
-        rows.append({"source": source, **tx})
+        rows.append({"source": source, "account": doc.get("account"), **tx})
     return "transactions", rows
 
 
@@ -105,7 +113,7 @@ def to_xlsx(docs: list[dict], invoices: list[dict], txs: list[dict]) -> bytes:
 
 def write_outputs(docs: list[dict], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    doc_rows = [document_row(d) for d in docs]
+    doc_rows = [row for d in docs for row in document_rows(d)]
     inv, txs = [], []
     for d in docs:
         kind, rows = item_rows(d)
