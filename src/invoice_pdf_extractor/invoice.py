@@ -49,14 +49,14 @@ _COLS = [
               r"prix\s+unitaire(?:\s+ht)?|prix(?:\s+u\.?)?|p\.\s*u\.(?:\s*ht)?|pu\s+ht|"
               r"prijs(?:\s+per\s+(?:stuk|eenheid))?|stuksprijs|eenheidsprijs|rate|"
               r"цена(?:\s+за\s+ед\.?(?:иницу)?)?|тариф|бағасы"),
-    ("qty", r"jednotek|mno[žz]stv[íi]|po[čc]et|unidades|quantidade|qtde?\.?|cantidad|quantit[àa]|"
+    ("qty", r"jednotek|mno[žz]stv[íi]|po[čc]et|unidades|uds\.?|quantidade|qtde?\.?|cantidad|quantit[àa]|"
             r"qty|quantity|aantal|hoeveelheid|menge|anzahl|st[üu]ck|stk\.?|nombre|qt[ée]|quantit[ée]|"
-            r"кол-?во|количество|саны|units?|nights?|hours?"),
+            r"кол-?во|количество|саны|q\.?\s*t[àa]?\.?|qtd\.?|units|nights?|hours?"),
     ("desc", r"produit|prodotto|producto|popis|polo[žz]ka|descri[çc][ãa]o|descripci[óo]n|descrizione|concepto|produto|"
              r"description|omschrijving|artikelbeschreibung|leistungsbeschreibung|beschreibung|"
              r"bezeichnung|artikelbezeichnung|leistung|d[ée]signation|libell[ée]|"
              r"artikel|article|product|produkt|item|service|title|"
-             r"наименование(?:\s+товара)?|описание|товары?(?:\s*\(работы,\s*услуги\))?|атауы"),
+             r"наименование(?:\s+товара)?|описание|товары?(?:\s*\(работы,\s*услуги\))?|атауы|сипаттама"),
     ("other", r"tax(?:\(%\))?|taxes|vat(?:\s*%)?|btw(?:\s*%)?|mwst\.?(?:\s*%)?|ust\.?(?:\s*%)?|"
               r"dph|iva|taxe|sazba(?:\s+dph)?|"
               r"steuersatz|steuer|tva(?:\s*%)?|taux|ндс|ққс|disc\.?\s*%?|discount|rabatt\s*%?|korting|"
@@ -82,7 +82,10 @@ _INV_NO_LABELS = [
     r"bill\s*(?:no\.?|number)|receipt\s*(?:no\.?|number|#)|document\s*(?:no\.?|number)",
     r"\b(?:factuur|invoice|rechnung|facture|gutschrift|avoir)\b(?!\s*(?:datum|date|totaal|total|adres|address|amount|bedrag|betrag))",
     r"booking\s*id|order\s*(?:no\.?|number|id)",
-    r"(?<![\w.\-])(?:nr|no|n[°º])\.(?=\s*[A-Za-z]*\d)",
+    r"нөмір|(?:шот|фактура)\s*нөмірі",
+    r"^\s*(?:invoice\s+)?number\s*:",
+    r"^\s*n[úu]mero\s*:",
+    r"(?<![\w.\-])(?:nr|no|n[°º])\.(?=\s*[A-Za-z0-9_\-/.]*\d)",
     r"(?<![\w.\-])n[°º](?=\s*[A-Za-z]*[-/]?\d)",
     r"^\s*#",
 ]
@@ -104,7 +107,9 @@ _SUBTOTAL = re.compile(
     r"exclusief\s+btw|excl\.?\s+btw|totaal\s+excl\.?|(?<!tagen )(?<!tage )netto(?:betrag)?(?!\s+(?:bis|innerhalb|ab|zahlbar|kasse))|nettosumme|zwischensumme|"
     r"untaxed|(?:rechnungs|gesamt)?summe\s+(?:ohne|exkl\.?|excl\.?)\s+(?:ust|mwst)\.?|summe\s+netto|"
     r"gesamtbetrag\s+netto|total\s+hors\s+taxes?|total\s+excl\.?\s+(?:vat|tax)|"
-    r"сумма\s+без\s+ндс|итого\s+без\s+ндс|барлығы\s+ққс-сыз)(?!\w)",
+    r"сумма\s+без\s+ндс|итого\s+без\s+ндс|барлығы\s+ққс-сыз|"
+    r"net(?:\s+amount|\s+total)?(?!\s+(?:days?|30|60|90|terms?|weight|wt\b|tonnage))|"
+    r"аралық\s+жиыны|аралық\s+сома)(?!\w)",
     re.IGNORECASE,
 )
 # invoice total (this invoice, VAT included)
@@ -123,7 +128,7 @@ _TOTAL_DUE = re.compile(
     r"\b(total\s+amount\s+due|amount\s+due|total\s+payable(?:\s+amount)?|celkem\s+k\s+[úu]hrad[ěe]|k\s+[úu]hrad[ěe]|"
     r"total\s+a\s+pagar|totale\s+da\s+pagare|montant\s+[àa]\s+payer|total\s+due|balance\s+due|amount\s+payable|total\s+to\s+pay|"
     r"te\s+betalen|somme\s+[àa]\s+payer|net\s+[àa]\s+payer|reste\s+[àa]\s+payer|zahlbetrag|zu\s+zahlen(?:der\s+betrag)?|"
-    r"f[äa]lliger\s+betrag|итого\s+к\s+оплате|всего\s+к\s+оплате|к\s+оплате|барлығы\s+төлеуге|төлеуге)\b",
+    r"f[äa]lliger\s+betrag|итого\s+к\s+оплате|всего\s+к\s+оплате|к\s+оплате|барлығы\s+төлеуге|төленетін\s+сома|төлеуге)\b",
     re.IGNORECASE,
 )
 _TOTAL_STRONG = re.compile(f"{_TOTAL_INVOICE.pattern}|{_TOTAL_DUE.pattern}", re.IGNORECASE)
@@ -192,7 +197,7 @@ def _find_labelled(lines: list[str], labels: list[str], accept) -> Optional[str]
                 rest = line[m.end():]
                 rest = re.sub(r"^[\s:.#№]*", "", rest)
                 # "Receipt # No.: 2468", "Rechnung Nr. 17": skip a second number word after the label
-                rest = re.sub(r"^(?:no|nr|number|num|nummer|n[°º])\b\.?[\s:.#№]*", "", rest, flags=re.IGNORECASE)
+                rest = re.sub(r"^(?:no|nr|number|num|nummer|n[°º])\b\.?(?=[\s:.#№])[\s:.#№]+", "", rest, flags=re.IGNORECASE)
                 value = accept(rest[:60]) if rest else None
                 if value:
                     return value
@@ -204,6 +209,8 @@ def _find_labelled(lines: list[str], labels: list[str], accept) -> Optional[str]
     return None
 
 
+_ID_CHARS = r"A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі0-9"
+
 def _accept_invoice_no(text: str) -> Optional[str]:
     tokens = text.replace("#", " ").split()
     if not tokens:
@@ -211,7 +218,15 @@ def _accept_invoice_no(text: str) -> Optional[str]:
     tok = tokens[0].strip(".,;:")
     if parse_date(tok):
         return None
-    if len(tok) >= 3 and re.search(r"\d", tok) and re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9_\-/.]*", tok):
+    # "FAT 4481": a letter prefix and a following numeric token are one identifier
+    if (
+        len(tokens) >= 2
+        and not re.search(r"\d", tok)
+        and re.fullmatch(rf"[{_ID_CHARS}]+", tok)
+        and re.fullmatch(r"\d{2,}", tokens[1].strip(".,;:"))
+    ):
+        tok = f"{tok} {tokens[1].strip('.,;:')}"
+    if len(tok) >= 3 and re.search(r"\d", tok) and re.fullmatch(rf"[{_ID_CHARS}][{_ID_CHARS}_\-/. ]*", tok):
         return tok
     return None
 
@@ -374,12 +389,14 @@ def _parse_items(lines: list[str]) -> list[dict]:
             continue
         desc_start = min((c[0] for c in cols if c[2] == "desc"), default=0)
         desc_end = max((c[1] for c in cols if c[2] == "desc"), default=0)
-        # numeric cells on the right of the description column
+        # numeric cells on either side of the description column (qty-first tables put description last)
         right = [c for c in cells if _is_numeric_cell(c[2]) and c[0] > desc_start]
         left = [c for c in cells if _is_numeric_cell(c[2]) and c[0] <= desc_start]
         right_kinds = [c[2] for c in cols if c[0] > desc_end - 1 and c[2] != "desc"]
         left_kinds = [c[2] for c in cols if c[1] <= desc_start and c[2] != "desc"]
-        money = [c for c in right if _is_money(c[2])]
+        money_right = [c for c in right if _is_money(c[2])]
+        money_left = [c for c in left if _is_money(c[2])]
+        money = money_right or money_left
         if not money:
             if re.fullmatch(r"\s*[-=*~]{2,}.*[-=*~]{2,}\s*", line):
                 continue  # section header such as "--- Food Products ---"
@@ -388,10 +405,12 @@ def _parse_items(lines: list[str]) -> list[dict]:
                 if len(items[-1]["description"]) < 300:
                     items[-1]["description"] = (items[-1]["description"] + " " + extra).strip()
             continue
-        mapped = _assign([c[2] for c in right], right_kinds) if right_kinds else {"amount": money[-1][2]}
+        mapped = _assign([c[2] for c in right], right_kinds) if right_kinds else {}
         if left and left_kinds:
             for kind, cell in _assign([c[2] for c in left], left_kinds).items():
                 mapped.setdefault(kind, cell)
+        if "amount" not in mapped:
+            mapped["amount"] = money[-1][2]
         # text cells under columns to the right of the description (units such as "pcs") are not description
         first_num_col = min((c[0] for c in cols if c[0] > desc_end - 1 and c[2] != "desc"), default=10 ** 6)
         desc_cells = [t for st, _, t in text_cells if st < first_num_col - 2] or [t for _, _, t in text_cells]
@@ -588,7 +607,7 @@ def parse_invoice(text: str) -> dict:
     subs = _labelled_amounts(lines, _SUBTOTAL)
     vats = _labelled_amounts(lines, _VAT, reject=_VAT_NOT)
     weak = _labelled_amounts(lines, re.compile(
-        r"(?<!sub)(?<!sub-)(?<!sub )\b(total|totaal|gesamt|summe|итого|всего)\b(?!\s+(?:ht|excl|before|net|ohne|netto|der|hors)\b)",
+        r"(?<!sub)(?<!sub-)(?<!sub )\b(total|totale|totaal|gesamt|summe|итого|всего|барлығы)\b(?!\s+(?:ht|excl|before|net|ohne|netto|der|hors)\b)",
         re.IGNORECASE))
     total = strong[-1] if strong else (weak[-1] if weak else None)
     subtotal = subs[-1] if subs else None

@@ -9,7 +9,7 @@ from . import __version__
 from .embedded_xml import compare, read_embedded_invoice
 from .invoice import STATUS_MISMATCH, looks_like_invoice, parse_invoice
 from .pdf_text import PdfError, read_pdf_text
-from .statement import has_statement_marker, looks_like_statement, parse_statement
+from .statement import has_statement_marker, looks_like_statement, parse_statement, strong_statement_title
 
 
 class ExtractError(Exception):
@@ -34,6 +34,9 @@ def classify(text: str) -> str:
     """
     inv = looks_like_invoice(text)
     stm = looks_like_statement(text)
+    # A clear statement title at the top wins even if a booking line later says "Rechnung" or "factuur".
+    if strong_statement_title(text):
+        return "bank_statement"
     if has_statement_marker(text) and stm > inv:
         return "bank_statement"
     return "invoice"
